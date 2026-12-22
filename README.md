@@ -117,3 +117,7 @@ Es una red de seguridad basada en patrones, no un sandbox: ULTRON trabaja con lo
 
 HUD → núcleo: `user`, `confirm_reply`, `set_engine`, `reset`, `set_tts`, `open_browser`, `voice_loop`, `listen_once`
 Núcleo → HUD: `state`, `telemetry`, `engine`, `chat_start/delta/end`, `chat`, `action`, `code`, `confirm`, `audio_level`, `transcript`, `memory`, `error`
+
+## Licencia
+
+El código de Ultron se publica con licencia [MIT](LICENSE). Los componentes de terceros (llama.cpp, ik_llama.cpp, bibliotecas CUDA, modelos de voz y dependencias de Python) conservan sus propias licencias.
