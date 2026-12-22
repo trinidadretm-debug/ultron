@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U.L.T.R.O.N. V__ULTRON_VERSION__ — Cyber-HUD</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --acc:#00F0FF; --acc-rgb:0,240,255;
+  --panel:rgba(3,8,15,0.88);
+  --line:rgba(var(--acc-rgb),0.22);
+  --dim:rgba(var(--acc-rgb),0.55);
+  --txt:#cfefff;
+  --mono:'JetBrains Mono',Consolas,'Cascadia Mono',monospace;
+  --disp:'Orbitron','JetBrains Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100vw;height:100vh;background:#000;color:var(--txt);font-family:var(--mono);overflow:hidden}
+body{display:grid;grid-template-rows:56px 1fr 210px;gap:8px;padding:8px}
+button{font-family:inherit;color:inherit;cursor:pointer}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(var(--acc-rgb),.3);border-radius:3px}::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- panel con escuadras ---------- */
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);box-shadow:inset 0 0 40px rgba(var(--acc-rgb),.04),0 0 18px rgba(var(--acc-rgb),.05);transition:border-color .4s}
+.panel::before,.panel::after,.panel>.c1,.panel>.c2{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--acc);pointer-events:none;filter:drop-shadow(0 0 4px var(--acc));transition:border-color .4s}
+.panel::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.panel::after{top:-2px;right:-2px;border-left:0;border-bottom:0}
+.panel>.c1{bottom:-2px;left:-2px;border-right:0;border-top:0}
+.panel>.c2{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.ptitle{font-family:var(--disp);font-size:12px;letter-spacing:3px;color:var(--acc);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;text-shadow:0 0 8px rgba(var(--acc-rgb),.6)}
+.ptitle small{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--dim)}
+.ptitle small.live{color:var(--acc);text-shadow:0 0 6px var(--acc)}
+
+/* ---------- barra superior ---------- */
+#top{display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:12px}
+.logo{display:flex;align-items:center;gap:12px;min-width:250px}
+.logo h1{font-family:var(--disp);font-weight:900;font-size:22px;letter-spacing:6px;color:var(--acc);text-shadow:0 0 12px rgba(var(--acc-rgb),.8)}
+.ver{font-size:11px;border:1px solid var(--line);padding:3px 8px;color:var(--dim);letter-spacing:2px}
+.ctrls{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);animation:blink 2s infinite}
+@keyframes blink{50%{opacity:.35}}
+#voiceSel{max-width:210px}
+select{background:#000;color:var(--acc);border:1px solid var(--line);font-family:var(--mono);font-size:11px;padding:6px 8px;outline:none}
+.ib{width:32px;height:32px;display:grid;place-items:center;background:transparent;border:1px solid var(--line);transition:.2s;position:relative}
+.ib svg{width:16px;height:16px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover,.ib.on{background:rgba(var(--acc-rgb),.12);border-color:var(--acc);box-shadow:0 0 10px rgba(var(--acc-rgb),.35)}
+.ib.off svg{opacity:.35}
+.ib[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:38px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000;border:1px solid var(--line);font-size:10px;padding:3px 7px;color:var(--acc);z-index:50}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#voiceBtn{font-family:var(--disp);font-size:11px;letter-spacing:2px;padding:8px 14px;background:transparent;border:1px solid var(--acc);color:var(--acc);transition:.2s}
+#voiceBtn.on{background:rgba(var(--acc-rgb),.18);box-shadow:0 0 16px rgba(var(--acc-rgb),.5)}
+#clock{font-family:var(--disp);font-size:20px;letter-spacing:3px;color:var(--acc);min-width:250px;text-align:right;text-shadow:0 0 10px rgba(var(--acc-rgb),.7)}
+
+/* ---------- fila central ---------- */
+#mid{display:grid;grid-template-columns:300px 1fr 400px;gap:8px;min-height:0}
+#left,#right{display:flex;flex-direction:column;min-height:0}
+.sec{padding:12px 14px;border-bottom:1px solid rgba(var(--acc-rgb),.08)}
+.bar-l{display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px;margin-bottom:5px;color:var(--dim)}
+.bar-l b{color:var(--txt);font-weight:600}
+.bar{height:6px;background:rgba(var(--acc-rgb),.08);border:1px solid rgba(var(--acc-rgb),.15);margin-bottom:12px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(var(--acc-rgb),.35),var(--acc));box-shadow:0 0 8px var(--acc);transition:width .6s}
+.kv{display:flex;justify-content:space-between;font-size:11px;margin:5px 0;color:var(--dim)}
+.kv b{color:var(--txt);font-weight:400;text-align:right}
+.ok{color:#00FF88!important;text-shadow:0 0 6px rgba(0,255,136,.6)}
+.bad{color:#FF2A55!important}
+#leftScroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+#eqWrap{flex-shrink:0;padding:12px 14px;border-top:1px solid rgba(var(--acc-rgb),.08)}
+#eq{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:10px}
+#eq i{flex:1;background:linear-gradient(0deg,rgba(var(--acc-rgb),.25),var(--acc));box-shadow:0 0 6px rgba(var(--acc-rgb),.5);height:4%;transition:height .06s linear}
+
+#center{position:relative;overflow:hidden;padding:0}
+#matrix{position:absolute;inset:0;width:100%;height:100%;display:block}
+#stateTag{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);font-family:var(--disp);font-size:12px;letter-spacing:4px;color:var(--acc);text-shadow:0 0 10px var(--acc);display:flex;gap:8px;align-items:center}
+#states{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px}
+#states button{font-size:10px;letter-spacing:1px;padding:5px 9px;background:rgba(0,0,0,.7);border:1px solid var(--line);color:var(--dim);transition:.2s}
+#states button:hover{color:var(--acc);border-color:var(--acc)}
+#states button.on{background:var(--acc);color:#000;border-color:var(--acc);box-shadow:0 0 12px var(--acc)}
+#engineHud{position:absolute;left:14px;top:12px;font-size:10px;letter-spacing:1px;color:var(--dim);line-height:1.7}
+#linkHud{position:absolute;right:14px;top:12px;font-size:10px;letter-spacing:1px;color:var(--dim);text-align:right;line-height:1.7}
+
+/* ---------- código ---------- */
+.tabs{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(var(--acc-rgb),.08);font-size:11px}
+.tab{padding:4px 10px;border:1px solid var(--line);color:var(--acc);background:rgba(var(--acc-rgb),.08)}
+.ext{margin-left:auto;display:flex;gap:4px}.ext span{font-size:10px;border:1px solid var(--line);padding:2px 6px;color:var(--dim)}
+#live{display:flex;align-items:center;gap:6px}
+#live::before{content:"";width:7px;height:7px;border-radius:50%;background:#FF2A55;box-shadow:0 0 8px #FF2A55;animation:blink 1s infinite}
+#live.idle::before{background:rgba(var(--acc-rgb),.35);box-shadow:none;animation:none}
+.tabs{overflow-x:auto;white-space:nowrap;min-height:38px}
+.tabs .tab{cursor:pointer;color:var(--dim);background:transparent;display:inline-flex;gap:6px;align-items:center}
+.tabs .tab.on{color:var(--acc);background:rgba(var(--acc-rgb),.1);border-color:var(--acc)}
+.tabs .tab i{font-style:normal;font-size:9px;opacity:.6}
+.cpath{font-size:10px;color:var(--dim);padding:4px 12px;border-bottom:1px solid rgba(var(--acc-rgb),.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:20px}
+.cempty{color:var(--dim);padding:18px;font-size:11.5px;line-height:1.8;white-space:normal}
+#code{flex:1;overflow:auto;padding:12px 0;font-size:11.5px;line-height:1.6;white-space:pre;counter-reset:ln;min-height:0}
+#code .l{display:block;padding:0 12px 0 0}
+#code .l::before{counter-increment:ln;content:counter(ln);display:inline-block;width:36px;text-align:right;margin-right:12px;color:rgba(var(--acc-rgb),.25)}
+.tk-k{color:#c792ea}.tk-s{color:#c3e88d}.tk-c{color:#4f6d7a;font-style:italic}.tk-n{color:#f78c6c}.tk-f{color:#82aaff}.tk-b{color:#ffcb6b}
+.caret{display:inline-block;width:7px;height:13px;background:var(--acc);vertical-align:middle;animation:blink .8s infinite;box-shadow:0 0 6px var(--acc)}
+
+/* ---------- terminal ---------- */
+#term{display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow:auto;padding:10px 16px;font-size:12.5px;line-height:1.65;min-height:0}
+#log .sys{color:var(--dim);font-size:10.5px;letter-spacing:1px}
+#log .u{color:#9fb3c8}#log .u b{color:#FFB800}
+#log .a b{color:var(--acc);text-shadow:0 0 6px rgba(var(--acc-rgb),.6)}
+#log .act{color:#FF5500;font-size:11.5px}
+#log .err{color:#FF2A55}
+#log .prev{opacity:.55}
+#log .think{color:rgba(var(--acc-rgb),.45);font-size:11px;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log code{color:#00FF88;background:rgba(0,255,136,.07);padding:0 4px}
+#inRow{display:flex;align-items:flex-end;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+#inRow label{font-weight:600;color:#FFB800;white-space:nowrap;line-height:28px;text-shadow:0 0 6px rgba(255,184,0,.5)}
+#cmd{flex:1;background:transparent;border:0;outline:0;color:var(--txt);font-family:var(--mono);font-size:13px;resize:none;height:28px;max-height:110px;line-height:28px}
+#cmd::placeholder{color:rgba(var(--acc-rgb),.3)}
+#attRow{display:none;gap:8px;padding:6px 10px 0;flex-wrap:wrap}
+#attRow.on{display:flex}
+.att{position:relative;width:64px;height:48px;border:1px solid rgba(var(--acc-rgb),.5);border-radius:4px;overflow:hidden;background:#000}
+.att img{width:100%;height:100%;object-fit:cover}
+.att b{position:absolute;top:0;right:0;width:16px;height:16px;line-height:15px;text-align:center;font-size:12px;cursor:pointer;background:rgba(0,0,0,.7);color:var(--txt)}
+#term.drag{outline:2px dashed var(--acc);outline-offset:-4px}
+.logimg{display:flex;gap:6px;margin:4px 0 2px 18px}.logimg img{height:56px;border:1px solid rgba(var(--acc-rgb),.4);border-radius:3px}
+#send{font-family:var(--disp);font-size:11px;letter-spacing:2px;padding:7px 14px;background:transparent;border:1px solid var(--acc);color:var(--acc)}
+#send:hover{background:rgba(var(--acc-rgb),.15)}
+
+/* ---------- modal de seguridad ---------- */
+#confirm{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;z-index:100}
+#confirm.show{display:grid}
+#confirm .box{width:560px;max-width:92vw;padding:0 0 16px;border-color:#FF2A55}
+#confirm .box::before,#confirm .box::after,#confirm .box>.c1,#confirm .box>.c2{border-color:#FF2A55}
+#confirm .ptitle{color:#FF2A55;border-color:rgba(255,42,85,.3)}
+#confirm p{padding:14px 16px 6px;font-size:12.5px;line-height:1.6}
+#confirm pre{margin:8px 16px;padding:10px;background:rgba(255,42,85,.08);border:1px solid rgba(255,42,85,.3);color:#ffb3c2;white-space:pre-wrap;font-size:12px}
+#confirm .row{display:flex;gap:10px;justify-content:flex-end;padding:8px 16px 0}
+#confirm button{font-family:var(--disp);font-size:11px;letter-spacing:2px;padding:8px 16px;background:transparent;border:1px solid #FF2A55;color:#FF2A55}
+#confirm button.yes{background:#FF2A55;color:#000}
+
+/* ---------- configuración ---------- */
+#cfg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;z-index:90}
+#cfg.show{display:grid}
+#cfg .box{width:980px;max-width:96vw;max-height:92vh;display:flex;flex-direction:column}
+#cfg .ptitle button{background:transparent;border:1px solid var(--line);color:var(--acc);font-family:var(--disp);font-size:10px;letter-spacing:2px;padding:5px 10px;margin-left:6px}
+#cfg .ptitle button.on{background:var(--acc);color:#000}
+#cfg .body{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.hw{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:11px;border:1px solid var(--line);padding:5px 9px;color:var(--dim)}
+.chip b{color:var(--txt);font-weight:600}
+.frow{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:center;font-size:11px;color:var(--dim)}
+.fin,.fsel{width:100%;background:#000;border:1px solid var(--line);color:var(--txt);font-family:var(--mono);font-size:11.5px;padding:7px 9px;outline:none}
+.fin:focus,.fsel:focus{border-color:var(--acc)}
+.btn{font-family:var(--disp);font-size:10px;letter-spacing:2px;padding:8px 12px;background:transparent;border:1px solid var(--acc);color:var(--acc);white-space:nowrap}
+.btn:hover{background:rgba(var(--acc-rgb),.15)}
+.btn.pri{background:var(--acc);color:#000}
+.btn.warn{border-color:#FF2A55;color:#FF2A55}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+#mList{border:1px solid var(--line);max-height:230px;overflow:auto}
+.mrow{display:grid;grid-template-columns:22px 1fr 110px 80px 110px;gap:8px;align-items:center;padding:7px 10px;font-size:11.5px;border-bottom:1px solid rgba(var(--acc-rgb),.07);cursor:pointer}
+.mrow:hover{background:rgba(var(--acc-rgb),.06)}
+.mrow.sel{background:rgba(var(--acc-rgb),.14);box-shadow:inset 3px 0 0 var(--acc)}
+.mrow .r{width:10px;height:10px;border:1px solid var(--acc);border-radius:50%}
+.mrow.sel .r{background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.mrow .q{color:#ffcb6b}.mrow .z{color:var(--dim);text-align:right}
+.badge{font-size:9.5px;letter-spacing:1px;padding:2px 6px;border:1px solid;justify-self:end}
+.badge.ok{color:#00FF88;border-color:#00FF88}.badge.bad{color:#FF2A55;border-color:#FF2A55}.badge.ld{color:#FFB800;border-color:#FFB800}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;min-height:0}
+#lRes,#lFiles{border:1px solid var(--line);height:300px;overflow:auto}
+.lrow{padding:7px 10px;font-size:11.5px;border-bottom:1px solid rgba(var(--acc-rgb),.07);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.lrow:hover{background:rgba(var(--acc-rgb),.06)}.lrow.sel{background:rgba(var(--acc-rgb),.14);box-shadow:inset 3px 0 0 var(--acc)}
+.lrow .t{color:var(--txt);word-break:break-all}.lrow .m{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--dim);font-size:10.5px}
+.cap{font-size:9.5px;letter-spacing:.5px;padding:1px 5px;border:1px solid var(--line);color:var(--dim)}
+.cap.v{color:#7fdbff;border-color:#7fdbff}.cap.t{color:#00FF88;border-color:#00FF88}.cap.e{color:#c792ea;border-color:#c792ea}
+.frow2{display:grid;grid-template-columns:1fr 70px 80px 130px 96px;gap:8px;align-items:center;padding:6px 10px;font-size:11px;border-bottom:1px solid rgba(var(--acc-rgb),.07)}
+.frow2 .q{color:#ffcb6b}.frow2 .z{color:var(--dim);text-align:right}
+.frow2 .btn{padding:3px 6px;font-size:10px}
+.dl{display:grid;grid-template-columns:1fr 210px 92px;gap:8px;align-items:center;font-size:11px;padding:6px 0;border-bottom:1px solid rgba(var(--acc-rgb),.07)}
+.dlbar{height:6px;background:rgba(var(--acc-rgb),.1);position:relative}.dlbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.dl .btn{padding:3px 6px;font-size:10px}
+.params{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.params label{display:flex;flex-direction:column;gap:4px;font-size:10.5px;color:var(--dim);letter-spacing:1px}
+.params label.chk{flex-direction:row;align-items:center;gap:8px;margin-top:16px}
+.params .wide{grid-column:span 2}
+input[type=checkbox]{accent-color:var(--acc);width:14px;height:14px}
+input[type=range]{accent-color:var(--acc);width:100%}
+.stat{display:flex;align-items:center;gap:10px;font-size:11.5px}
+.pill{font-family:var(--disp);font-size:10px;letter-spacing:2px;padding:4px 10px;border:1px solid var(--line);color:var(--dim)}
+.pill.ready{color:#00FF88;border-color:#00FF88;box-shadow:0 0 8px rgba(0,255,136,.3)}
+.pill.loading{color:#FFB800;border-color:#FFB800;animation:blink 1s infinite}
+.pill.error,.pill.external{color:#FF2A55;border-color:#FF2A55}
+.prog{height:4px;background:rgba(var(--acc-rgb),.08);overflow:hidden;position:relative}
+.prog i{position:absolute;top:0;bottom:0;width:30%;background:var(--acc);box-shadow:0 0 8px var(--acc);left:-30%;display:none}
+.prog.on i{display:block;animation:slide 1.3s linear infinite}
+@keyframes slide{to{left:100%}}
+#llmLog{background:rgba(0,0,0,.6);border:1px solid rgba(var(--acc-rgb),.12);font-size:10.5px;line-height:1.5;color:#7fa9b8;padding:8px 10px;height:130px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.hint{font-size:10.5px;color:var(--dim);line-height:1.5}
+#cfgOff{padding:30px;text-align:center;font-size:12px;color:var(--dim);display:none}
+
+@media (max-width:1250px){#mid{grid-template-columns:250px 1fr 320px}.logo,#clock{min-width:0}}
+/* ventanas bajas: todo más compacto para que la modulación acústica siga visible */
+@media (max-height:860px){body{grid-template-rows:52px 1fr 170px}.sec{padding:8px 12px}.bar{margin-bottom:8px}.kv{margin:3px 0}#eqWrap{padding:8px 12px}#eq{height:46px;margin-top:6px}}
+@media (max-height:680px){body{grid-template-rows:48px 1fr 140px}#eq{height:30px}}
+</style>
+</head>
+<body>
+
+<!-- ================= BARRA SUPERIOR ================= -->
+<header id="top" class="panel"><span class="c1"></span><span class="c2"></span>
+  <div class="logo"><h1>U.L.T.R.O.N.</h1><span class="ver" id="verTag">V__ULTRON_VERSION__</span></div>
+  <div class="ctrls">
+    <span class="dot" id="engDot"></span>
+    <select id="engineSel" title="Motor neuronal">
+      <option value="auto">AUTO (cascada)</option>
+      <option value="ik_llama">llama.cpp local [:8080]</option>
+      <option value="lmstudio">LM Studio [:1234]</option>
+      <option value="ollama">Ollama [:11434]</option>
+      <option value="cloud">Cloud API</option>
+    </select>
+    <select id="voiceSel" title="Voz de Ultron"><option value="ultron">VOZ: Ultron</option></select>
+    <span class="sep"></span>
+    <button class="ib on" id="bAudio" data-tip="Audio / Voz TTS"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
+    <button class="ib" id="bReset" data-tip="Reiniciar núcleo"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button class="ib" id="bVision" data-tip="Captura / Visión"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="ib" id="bWeb" data-tip="Búsqueda web"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></button>
+    <button class="ib" id="bCode" data-tip="Agente de código"><svg viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></button>
+    <button class="ib" id="bSec" data-tip="Seguridad"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></button>
+    <button class="ib" id="bCfg" data-tip="Configuración: modelos y voz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="ib" id="bBrowser" data-tip="Abrir interfaz en el navegador"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/><path d="M13 13h4v4M17 13l-5 5"/></svg></button>
+    <button id="voiceBtn" title="Conversación seguida: tras responder, Ultron sigue escuchando sin que repita su nombre. Decir «Ultron» funciona siempre.">🎙 VOZ CONTINUA</button>
+  </div>
+  <div id="clock">00:00:00</div>
+</header>
+
+<!-- ================= FILA CENTRAL ================= -->
+<main id="mid">
+  <!-- Telemetría -->
+  <section id="left" class="panel"><span class="c1"></span><span class="c2"></span>
+    <div class="ptitle">TELEMETRÍA HARDWARE <small id="telSrc">SIN ENLACE</small></div>
+    <div id="leftScroll">
+    <div class="sec">
+      <div class="bar-l">CPU LOAD <b id="cpuV">0%</b></div><div class="bar"><i id="cpuB"></i></div>
+      <div class="bar-l">MEMORIA RAM <b id="ramV">0 / 0 GB</b></div><div class="bar"><i id="ramB"></i></div>
+      <div class="bar-l">VRAM / MOTOR IA <b id="vramV">0%</b></div><div class="bar"><i id="vramB"></i></div>
+    </div>
+    <div class="sec">
+      <div class="ptitle" style="padding:0 0 8px;border:0;font-size:10px">MOTOR NEURONAL <small id="engState" class="bad">SIN ENLACE</small></div>
+      <div class="kv">Motor <b id="engName">—</b></div>
+      <div class="kv">Modelo <b id="engModel">—</b></div>
+      <div class="kv">Endpoint <b id="engUrl">—</b></div>
+    </div>
+    <div class="sec">
+      <div class="ptitle" style="padding:0 0 8px;border:0;font-size:10px">MEMORIA NEURONAL</div>
+      <div class="kv">Recuerdos SQLite <b id="memV">0</b></div>
+      <div class="kv">Procesos activos <b id="procV">0</b></div>
+      <div class="kv">Voz <b id="voiceName">—</b></div>
+    </div>
+    <div class="sec" id="tokSec">
+      <div class="ptitle" style="padding:0 0 8px;border:0;font-size:10px">TOKENS EN VIVO <small id="tokPhase">EN ESPERA</small></div>
+      <div class="bar-l">CONTEXTO <b id="tokCtxV">—</b></div><div class="bar"><i id="tokCtxB"></i></div>
+      <div class="kv">Lectura <b id="tokRead">—</b></div>
+      <div class="kv">Pensando <b id="tokThink">—</b></div>
+      <div class="kv">Escribiendo <b id="tokOut">—</b></div>
+      <div class="kv">Velocidad <b id="tokTps">—</b></div>
+    </div>
+    </div>
+    <div id="eqWrap">
+      <div class="ptitle" style="padding:0;border:0;font-size:10px">MODULACIÓN ACÚSTICA <small id="vocState">EN ESPERA</small></div>
+      <div id="eq"></div>
+    </div>
+  </section>
+
+  <!-- Matriz -->
+  <section id="center" class="panel"><span class="c1"></span><span class="c2"></span>
+    <canvas id="matrix"></canvas>
+    <div id="engineHud">NÚCLEO :: <span id="hudCore">EN LÍNEA</span><br>FPS :: <span id="fps">--</span></div>
+    <div id="linkHud">ENLACE :: <span id="hudLink" class="bad">DESCONECTADO</span><br>SEGURIDAD :: <span id="hudSec" class="ok">ARMADA</span></div>
+    <div id="stateTag"><span class="dot"></span><span id="stateName">EN ESPERA</span></div>
+    <div id="states"></div>
+  </section>
+
+  <!-- Código -->
+  <section id="right" class="panel"><span class="c1"></span><span class="c2"></span>
+    <div class="ptitle">SÍNTESIS DE CÓDIGO <small id="live" class="idle">EN ESPERA</small></div>
+    <div class="tabs" id="codeTabs"></div>
+    <div class="cpath" id="codePath"></div>
+    <div id="code"></div>
+  </section>
+</main>
+
+<!-- ================= TERMINAL ================= -->
+<section id="term" class="panel"><span class="c1"></span><span class="c2"></span>
+  <div id="log"></div>
+  <div id="attRow"></div>
+  <div id="inRow">
+    <label>ORDEN@VOZ:~$</label>
+    <textarea id="cmd" rows="1" placeholder="Escriba una orden (Enter = enviar · Shift+Enter = salto) · pegue o arrastre imágenes para que las analice"></textarea>
+    <input type="file" id="fileImg" accept="image/*" multiple hidden>
+    <button class="ib" id="bAtt" data-tip="Adjuntar imagen (también Ctrl+V o arrastrar)"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg></button>
+    <button class="ib" id="bMic" data-tip="Dictar (micrófono)"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>
+    <button id="send">EJECUTAR</button>
+  </div>
+</section>
+
+<!-- ================= MODAL SEGURIDAD ================= -->
+<div id="confirm"><div class="panel box"><span class="c1"></span><span class="c2"></span>
+  <div class="ptitle">⚠ PROTOCOLO DE SEGURIDAD — CONFIRMACIÓN REQUERIDA</div>
+  <p id="cfText">Señor, la siguiente acción es potencialmente destructiva. Requiero su autorización explícita.</p>
+  <pre id="cfCmd"></pre>
+  <div class="row"><button id="cfNo">DENEGAR</button><button class="yes" id="cfYes">AUTORIZAR</button></div>
+</div></div>
+
+<!-- ================= CONFIGURACIÓN ================= -->
+<div id="cfg"><div class="panel box"><span class="c1"></span><span class="c2"></span>
+  <div class="ptitle">⚙ CONFIGURACIÓN DEL NÚCLEO
+    <span><button data-tab="eng" class="on">MOTOR LLAMA.CPP</button><button data-tab="voz">VOZ</button><button data-tab="lib">BIBLIOTECA</button><button data-tab="nube">NUBE (API)</button><button data-tab="movil">MÓVIL</button><button data-tab="mem">MEMORIA</button><button data-tab="gen">GENERAL</button><button id="cfgClose">✕</button></span>
+  </div>
+  <div id="cfgOff">El panel de configuración necesita el núcleo en marcha.<br>Ejecute <code style="color:#00FF88">python -m utron_core</code> o <code style="color:#00FF88">Ultron.bat</code>.</div>
+
+  <div class="body" id="tabEng">
+    <div class="hw" id="hwChips"></div>
+    <div class="frow">COMPILACIÓN
+      <select class="fsel" id="fBuild"></select>
+      <button class="btn" data-browse="server_path">EXAMINAR .EXE</button></div>
+    <div class="frow">DISPOSITIVO
+      <select class="fsel" id="fDevice">
+        <option value="auto">Automático: la mejor opción según el hardware detectado</option>
+        <option value="gpu">GPU: forzar la compilación de GPU</option>
+        <option value="cpu">Solo CPU (-ngl 0)</option>
+      </select>
+      <label class="hint" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fFallback"> Pasar a CPU si falla</label></div>
+    <div class="frow">CARPETA DE MODELOS
+      <input class="fin" id="fDir" placeholder="C:\modelos\gguf" spellcheck="false">
+      <span style="display:flex;gap:6px"><button class="btn" data-browse="models_dir">EXAMINAR</button><button class="btn" id="bScan">ESCANEAR</button></span></div>
+    <div id="mList"></div>
+    <div class="params">
+      <label>CONTEXTO BASE (-c)<input class="fin" id="fCtx" type="number" min="0" step="1024"></label>
+      <label>CACHÉ KV (-ctk/-ctv)<select class="fsel" id="fKv"><option value="q8_0">q8_0 · mitad de VRAM (recomendado)</option><option value="f16">f16 · máxima precisión</option><option value="q4_0">q4_0 · mínima VRAM</option></select></label>
+      <label>CAPAS EN GPU (-ngl)<input class="fin" id="fNgl" type="number" min="0" max="999"></label>
+      <label>HILOS CPU (-t · 0 = auto)<input class="fin" id="fThr" type="number" min="0"></label>
+      <label>FLASH ATTENTION (-fa)<select class="fsel" id="fFa"><option value="on">on</option><option value="auto">auto</option><option value="off">off</option></select></label>
+      <label class="wide">VISIÓN · PROYECTOR MMPROJ<select class="fsel" id="fMmproj"></select></label>
+      <label class="wide">ARGUMENTOS EXTRA<input class="fin" id="fExtra" placeholder="-rtr" spellcheck="false"></label>
+      <label class="chk"><input type="checkbox" id="fJinja"> --jinja (herramientas)</label>
+      <label class="chk" title="Si una orden es larga (un prompt de proyecto, por ejemplo), Ultron recarga el modelo con más contexto, solo si cabe en la memoria libre."><input type="checkbox" id="fCtxAuto"> Ampliar el contexto automáticamente con órdenes largas</label>
+      <label class="chk wide"><input type="checkbox" id="fAuto"> Cargar el último modelo al iniciar ULTRON</label>
+    </div>
+    <div class="stat"><span class="pill" id="llmPill">DETENIDO</span><span id="llmMsg" style="flex:1"></span><span id="llmPlan" class="hint"></span></div>
+    <div class="prog" id="llmProg"><i></i></div>
+    <div id="llmLog"></div>
+  </div>
+
+  <div class="body" id="tabLib" style="display:none">
+    <div class="frow">FUENTE<select class="fsel" id="lSrc">
+        <option value="hf">Hugging Face · todos los modelos GGUF</option>
+        <option value="lmstudio">LM Studio · lmstudio-community</option>
+        <option value="hermes">Hermes · Nous Research y sus versiones GGUF</option>
+        <option value="unsloth">Unsloth</option>
+        <option value="bartowski">bartowski</option>
+      </select><span></span></div>
+    <div class="frow">BUSCAR<input class="fin" id="lQ" placeholder="nombre del modelo (p. ej. qwen, hermes, gemma, coder) · vacío = los más descargados" spellcheck="false"><button class="btn pri" id="lGo">BUSCAR</button></div>
+    <div class="hw" id="lQuick"></div>
+    <div class="lgrid"><div id="lRes"><div class="hint" style="padding:14px">Pulse BUSCAR para ver los modelos.</div></div><div id="lFiles"><div class="hint" style="padding:14px">Elija un modelo de la izquierda para ver sus versiones (cuantizaciones) y si caben en este equipo.</div></div></div>
+    <div id="lDl"></div>
+    <p class="hint" id="lInfo">👁 visión (lee imágenes) · 🛠 herramientas (puede usar las de ULTRON) · MoE (mezcla de expertos: rápido para su tamaño). Los modelos se guardan en la carpeta de modelos del motor y aparecen en MOTOR LLAMA.CPP.</p>
+  </div>
+
+  <div class="body" id="tabVoz" style="display:none">
+    <div class="frow">VOZ BASE (LATINO)<select class="fsel" id="vVoice"></select><span></span></div>
+    <div class="frow">EFECTO<select class="fsel" id="vFx"></select><span></span></div>
+    <div class="frow">INTENSIDAD <span style="display:flex;gap:10px;align-items:center"><input type="range" id="vInt" min="0" max="100"><b id="vIntV" style="width:40px"></b></span><span></span></div>
+    <div class="frow">TONO (Hz) <span style="display:flex;gap:10px;align-items:center"><input type="range" id="vPitch" min="-40" max="15"><b id="vPitchV" style="width:40px"></b></span><span></span></div>
+    <div class="frow">VELOCIDAD (%) <span style="display:flex;gap:10px;align-items:center"><input type="range" id="vRate" min="-30" max="25"><b id="vRateV" style="width:40px"></b></span><span></span></div>
+    <p class="hint" id="vHint"></p>
+    <div class="frow">RECONOCER VOCES <span style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="vSpk"> <small>llama a cada persona por su nombre e ignora otras voces (tele, etc.)</small></span><span></span></div>
+    <div class="frow">PARTICIPAR <span style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="vJoin"> <small>con voz continua, aporta sugerencias si dos personas conocidas conversan</small></span><span></span></div>
+    <div class="frow">EXIGENCIA <span style="display:flex;gap:10px;align-items:center"><input type="range" id="vThr" min="35" max="85"><b id="vThrV" style="width:40px"></b></span><span></span></div>
+    <div id="vPeople" class="hint"></div>
+    <p class="hint">Diga «Ultron, soy tu señor» para que guarde su voz. A una voz desconocida le preguntará su nombre. Las huellas de voz se guardan solo en este equipo.</p>
+  </div>
+
+  <div class="body" id="tabNube" style="display:none">
+    <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cOn"> Usar un motor en la nube (opcional): en AUTO entra de respaldo si el motor local no responde; también puede elegirlo en el selector «Cloud API»</label>
+    <div class="frow">PROVEEDOR<select class="fsel" id="cProv"></select><span></span></div>
+    <div class="frow">URL BASE<input class="fin" id="cUrl" spellcheck="false" placeholder="(la del proveedor)"><span></span></div>
+    <div class="frow">CLAVE DE API<input class="fin" id="cKey" type="password" autocomplete="off" spellcheck="false" placeholder="pegue aquí su clave"><button class="btn" id="cEye" title="Mostrar u ocultar">👁</button></div>
+    <p class="hint" id="cKeyHint">La clave se guarda cifrada con la protección de Windows de su usuario (nunca en texto plano).</p>
+    <div class="frow">MODELO<select class="fsel" id="cModel"><option value="">— cargue los modelos —</option></select><button class="btn" id="cLoad">CARGAR MODELOS</button></div>
+    <div class="frow">FILTRAR<input class="fin" id="cFilter" placeholder="escriba para filtrar la lista (p. ej. claude, gpt, gemini, llama)" spellcheck="false"><span></span></div>
+    <p class="hint" id="cInfo"></p>
+  </div>
+
+  <div class="body" id="tabMem" style="display:none">
+    <p class="hint" id="mStat">Cargando el estado de la memoria…</p>
+    <div class="frow">RESPALDO<span class="hint" style="flex:1">Guarda una copia de conversaciones, recuerdos y actividades en un archivo que usted elija.</span><button class="btn pri" id="mBackup">RESPALDAR…</button></div>
+    <div class="frow">RESTAURAR<span class="hint" style="flex:1">Reemplaza la memoria actual por la de un respaldo (antes guarda una copia automática de la actual).</span><button class="btn" id="mRestore">RESTAURAR…</button></div>
+    <div class="frow">LIMPIEZA
+      <select class="fsel" id="mWhat">
+        <option value="conversacion">Solo las conversaciones</option>
+        <option value="recuerdos">Solo los recuerdos y actividades (y el plan de proyecto)</option>
+        <option value="todo">Toda la memoria</option>
+      </select><button class="btn warn" id="mClear">LIMPIAR</button></div>
+    <p class="hint" id="mInfo"></p>
+  </div>
+
+  <div class="body" id="tabMovil" style="display:none">
+    <div class="hw" id="mvChips"></div>
+    <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mvOn"> Activar el modo móvil: usar ULTRON desde el celular a través de Tailscale (solo sus dispositivos; nada queda abierto a Internet)</label>
+    <div class="frow">DIRECCIÓN<input class="fin" id="mvUrl" readonly spellcheck="false" placeholder="(se muestra al activarlo)"><button class="btn" id="mvCopy">COPIAR</button></div>
+    <div class="frow">VINCULAR<span class="hint" style="flex:1">Abra la dirección en el móvil y escriba este PIN (vale 5 minutos y un solo uso):</span><button class="btn pri" id="mvPin">GENERAR PIN</button></div>
+    <div id="mvPinBox" style="display:none;text-align:center;font-family:var(--disp);font-size:38px;letter-spacing:14px;color:#00FF88;text-shadow:0 0 14px rgba(0,255,136,.6)"></div>
+    <div class="hint">MÓVILES VINCULADOS</div>
+    <div id="mvDevs" class="hint"></div>
+    <p class="hint">Pasos: 1) instale Tailscale en el móvil y entre con la misma cuenta que en este PC · 2) active aquí el modo móvil · 3) abra la dirección en el navegador del móvil y escriba el PIN · 4) menú del navegador → «Instalar aplicación» o «Añadir a pantalla de inicio». Con 🎧 puede hablarle con la pantalla apagada.</p>
+    <p class="hint" id="mvInfo"></p>
+  </div>
+
+  <div class="body" id="tabGen" style="display:none">
+    <div class="frow">CARPETA DE TRABAJO
+      <input class="fin" id="gDir" placeholder="C:\\Users\\usuario\\Ultron" spellcheck="false">
+      <button class="btn" id="gBrowse">EXAMINAR</button></div>
+    <p class="hint" id="gHint"></p>
+    <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gWake"> Escuchar «Ultron» siempre: al decir su nombre pasa a modo escucha y toma la orden dictada (recomendado)</label>
+    <div class="frow">RAZONAMIENTO
+      <select class="fsel" id="gThink">
+        <option value="auto">Automático: responde al instante en la charla y razona en las tareas (recomendado)</option>
+        <option value="siempre">Siempre razonar (más lento, más cuidadoso)</option>
+        <option value="nunca">Nunca razonar (lo más rápido)</option>
+      </select><span></span></div>
+    <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gSync"> Permitir escribir en carpetas sincronizadas (OneDrive, Dropbox, Google Drive, MEGA)</label>
+    <p class="hint">Desactivado (recomendado): si pide guardar en una carpeta sincronizada, Ultron le avisa y le pregunta otra ruta.</p>
+  </div>
+
+  <div class="actions">
+    <span class="hint" id="cfgNote" style="margin-right:auto;align-self:center"></span>
+    <span id="actEng" style="display:flex;gap:8px"><button class="btn" id="bSave">GUARDAR</button><button class="btn warn" id="bUnload">DESCARGAR MODELO</button><button class="btn pri" id="bLoad">CARGAR MODELO</button></span>
+    <span id="actGen" style="display:none;gap:8px"><button class="btn pri" id="gSave">GUARDAR</button></span>
+    <span id="actMem" style="display:none;gap:8px"></span>
+    <span id="actLib" style="display:none;gap:8px"></span>
+    <span id="actMovil" style="display:none;gap:8px"></span>
+    <span id="actNube" style="display:none;gap:8px"><button class="btn warn" id="cClear">BORRAR CLAVE</button><button class="btn" id="cTest">PROBAR</button><button class="btn pri" id="cSave">GUARDAR</button></span>
+    <span id="actVoz" style="display:none;gap:8px"><button class="btn" id="vTest">PROBAR VOZ</button><button class="btn pri" id="vSave">GUARDAR</button></span>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+// El núcleo sustituye la marca por la versión real al servir la página (archivo VERSION)
+const VERSION = "__ULTRON_VERSION__".startsWith("__") ? "?" : "__ULTRON_VERSION__";
+if(VERSION==="?"){document.title=document.title.replace("V__ULTRON_VERSION__","");document.getElementById("verTag").textContent="SIN NÚCLEO";}
+/* =====================================================================
+   ESTADOS
+   ===================================================================== */
+const STATES = {
+  idle:      {label:"EN ESPERA",   btn:"ESPERA",     color:[0,240,255],  speed:0.0025, intensity:1.0},
+  listening: {label:"ESCUCHANDO",  btn:"ESCUCHANDO", color:[0,255,136],  speed:0.0035, intensity:1.1},
+  thinking:  {label:"PENSANDO",    btn:"PENSANDO",   color:[184,77,255], speed:0.0090, intensity:1.25},
+  speaking:  {label:"HABLANDO",    btn:"HABLANDO",   color:[255,184,0],  speed:0.0040, intensity:1.2},
+  coding:    {label:"CODIFICANDO", btn:"CÓDIGO",     color:[0,255,213],  speed:0.0120, intensity:1.2},
+  executing: {label:"EJECUTANDO",  btn:"SISTEMA",    color:[255,85,0],   speed:0.0060, intensity:1.2},
+  alert:     {label:"ALERTA",      btn:"ALERTA",     color:[255,42,85],  speed:0.0015, intensity:1.4},
+};
+let state = "idle";
+let voiceIdle = "EN ESPERA";   // «ESPERANDO "ULTRON"» o «SIN MICRÓFONO» según el núcleo
+const cur = {color:[0,240,255], speed:0.0025, intensity:1};
+const $ = id => document.getElementById(id);
+
+function setState(s){
+  if(!STATES[s]) return;
+  state = s;
+  $("stateName").textContent = STATES[s].label;
+  $("vocState").textContent = s==="listening"?"ESCUCHANDO ORDEN":s==="speaking"?"SINTETIZANDO":voiceIdle;
+  document.querySelectorAll("#states button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
+}
+const statesBox = $("states");
+for(const k in STATES){
+  const b=document.createElement("button");b.textContent=STATES[k].btn;b.dataset.s=k;
+  b.onclick=()=>setState(k); statesBox.appendChild(b);
+}
+setState("idle");
+
+/* =====================================================================
+   MATRIZ NEURONAL HOLOGRÁFICA (canvas, DPR nativo, composición 'lighter')
+   ===================================================================== */
+const cv = $("matrix"), cx = cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  const r = cv.getBoundingClientRect();
+  W = r.width; H = r.height;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  cx.setTransform(DPR,0,0,DPR,0,0);
+  initGlyphs();
+}
+new ResizeObserver(resize).observe(cv);
+
+// Esfera: capas fibonacci
+function fib(n){const p=[],g=Math.PI*(3-Math.sqrt(5));for(let i=0;i<n;i++){const y=1-(i/(n-1))*2,r=Math.sqrt(1-y*y),t=g*i;p.push([Math.cos(t)*r,y,Math.sin(t)*r]);}return p;}
+function links(pts,maxD,k){const L=[];for(let i=0;i<pts.length;i++){const d=[];for(let j=0;j<pts.length;j++){if(i===j)continue;const a=pts[i],b=pts[j];const dd=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(dd<maxD)d.push([dd,j]);}d.sort((x,y)=>x[0]-y[0]);for(const [,j] of d.slice(0,k))if(i<j)L.push([i,j]);}return L;}
+const LAYERS = [
+  {pts:fib(170),r:1.00,dir: 1,tilt:0.35,flare:13},
+  {pts:fib(100),r:0.80,dir:-1,tilt:-0.2,flare:17},
+  {pts:fib(55), r:0.60,dir: 1.6,tilt:0.6,flare:0},
+].map(l=>({...l,links:links(l.pts,0.42,3),phase:l.pts.map(()=>Math.random()*6.28)}));
+
+// Sprites de brillo (se regeneran al cambiar de color)
+const glow = document.createElement("canvas"); glow.width=glow.height=128;
+const gx = glow.getContext("2d"); let glowKey="";
+function makeGlow(c){
+  const key=c.map(Math.round).join(","); if(key===glowKey) return; glowKey=key;
+  gx.clearRect(0,0,128,128);
+  const g=gx.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,"rgba(255,255,255,1)");
+  g.addColorStop(0.12,`rgba(${key},0.9)`);
+  g.addColorStop(0.4,`rgba(${key},0.22)`);
+  g.addColorStop(1,`rgba(${key},0)`);
+  gx.fillStyle=g; gx.fillRect(0,0,128,128);
+}
+const rgba=(a)=>`rgba(${cur.color[0]|0},${cur.color[1]|0},${cur.color[2]|0},${a})`;
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+// Columnas de micro-glifos
+let glyphCols=[];
+// Los flujos laterales muestran caracteres REALES de lo que pasa por el núcleo (tokens, comandos, logs)
+let GLYPHS="";
+function feedGlyphs(t){if(!t)return;const c=String(t).replace(/\s+/g,"");if(c)GLYPHS=(GLYPHS+c).slice(-3000);}
+function initGlyphs(){
+  glyphCols=[]; const n=Math.max(4,Math.floor(W/90));
+  for(let i=0;i<n;i++){
+    const side=i%2?1:0, x= side? W - 20 - Math.random()*W*0.18 : 20 + Math.random()*W*0.18;
+    glyphCols.push({x,y:Math.random()*H,v:0.25+Math.random()*0.6,len:10+(Math.random()*16|0),chars:[...Array(30)].map(()=>" ")});
+  }
+}
+// Partículas del haz
+const beam=[...Array(90)].map(()=>({t:Math.random(),x:(Math.random()-.5),v:0.002+Math.random()*0.006,s:0.5+Math.random()*1.5}));
+// Ondas y chispas
+let waves=[], sparks=[];
+let audioLevel=0, extLevel=0, t=0, rot=0, innerRot=0, radar=0;
+
+// Destello de 4 puntas pre-renderizado (se regenera solo al cambiar el color)
+const flare=document.createElement("canvas"); flare.width=flare.height=192;
+const fx=flare.getContext("2d"); let flareKey="";
+function makeFlare(c){
+  const key=c.map(v=>Math.round(v/3)).join(","); if(key===flareKey) return; flareKey=key;
+  const col=`${c[0]|0},${c[1]|0},${c[2]|0}`, m=96, L=96, w=96*0.06;
+  fx.clearRect(0,0,192,192); fx.globalCompositeOperation="lighter";
+  fx.drawImage(glow,m-38,m-38,76,76);
+  const g=fx.createLinearGradient(m-L,0,m+L,0);
+  g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(.5,"rgba(255,255,255,.95)");g.addColorStop(1,`rgba(${col},0)`);
+  fx.fillStyle=g;fx.beginPath();fx.moveTo(m-L,m);fx.lineTo(m,m-w);fx.lineTo(m+L,m);fx.lineTo(m,m+w);fx.fill();
+  const g2=fx.createLinearGradient(0,m-L,0,m+L);
+  g2.addColorStop(0,`rgba(${col},0)`);g2.addColorStop(.5,"rgba(255,255,255,.95)");g2.addColorStop(1,`rgba(${col},0)`);
+  fx.fillStyle=g2;fx.beginPath();fx.moveTo(m,m-L);fx.lineTo(m+w,m);fx.lineTo(m,m+L);fx.lineTo(m-w,m);fx.fill();
+}
+function star(x,y,size,a){
+  if(a<=0.01||size<=0)return;
+  cx.globalAlpha=Math.min(1,a); const s=size*3; cx.drawImage(flare,x-s,y-s,s*2,s*2); cx.globalAlpha=1;
+}
+
+const GLYPH_FONT=`11px ${getComputedStyle(document.documentElement).getPropertyValue('--mono')||"monospace"}`;
+let lastT=performance.now(), fpsAcc=0, fpsN=0;
+function frame(now){
+  try{ renderFrame(now); }catch(e){ console.error('frame',e); }
+  requestAnimationFrame(frame);
+}
+function renderFrame(now){
+  const dt=Math.max(0,Math.min(50,now-lastT)); lastT=now; t+=dt/1000;
+  fpsAcc+=dt;fpsN++; if(fpsAcc>500){$("fps").textContent=Math.round(1000*fpsN/fpsAcc);fpsAcc=0;fpsN=0;}
+  const S=STATES[state], k=1-Math.pow(0.04,dt/1000*2.2);
+  for(let i=0;i<3;i++) cur.color[i]=lerp(cur.color[i],S.color[i],k);
+  cur.speed=lerp(cur.speed,S.speed,k); cur.intensity=lerp(cur.intensity,S.intensity,k);
+  makeGlow(cur.color); makeFlare(cur.color); syncCss();
+
+  // Nivel de audio (externo real si existe, si no sintético)
+  const target = state==="speaking" ? (extLevel||(0.35+0.65*Math.abs(Math.sin(t*9)*Math.sin(t*3.7+1)))) :
+                 state==="listening"? (extLevel||(0.15+0.4*Math.abs(Math.sin(t*6.3)*Math.cos(t*2.1)))) : 0.04;
+  audioLevel=lerp(audioLevel,target,0.25);
+
+  rot+=cur.speed*dt/16; innerRot+=cur.speed*dt/16*(state==="thinking"?4:1.8); radar+=dt/1000*2.4;
+
+  cx.globalCompositeOperation="source-over";
+  cx.fillStyle="#000"; cx.fillRect(0,0,W,H);
+  cx.globalCompositeOperation="lighter";
+
+  const CX=W/2, CY=H*0.40, R=Math.min(W*0.28,H*0.25);
+  const strobe = state==="alert" ? (0.55+0.45*(Math.sin(t*14)>0?1:0.25)) : 1;
+  const I=cur.intensity*strobe*(state==="speaking"?(0.85+audioLevel*0.4):1);
+
+  /* --- columnas de glifos --- */
+  cx.font=GLYPH_FONT;
+  cx.textAlign="center";
+  for(const c of glyphCols){
+    c.y+=c.v*dt/16*(state==="coding"?3:1); if(c.y-c.len*14>H) c.y=-20;
+    for(let j=0;j<c.len;j++){
+      const yy=c.y-j*14; if(yy<0||yy>H) continue;
+      if(GLYPHS&&(c.chars[j]===" "||Math.random()<0.01)) c.chars[j]=GLYPHS[Math.random()*GLYPHS.length|0];
+      if(c.chars[j]===" ")continue;
+      cx.fillStyle=j===0?`rgba(255,255,255,${(0.5*I).toFixed(2)})`:rgba((Math.ceil((1-j/c.len)*4)/4*0.22*I).toFixed(3));
+      cx.fillText(c.chars[j],c.x,yy);
+    }
+  }
+
+  /* --- pedestal + haz --- */
+  const PY=CY+R*1.48, PR=R*0.95;
+  for(let i=0;i<6;i++){
+    const rr=PR*(0.25+i*0.15)*(1+0.03*Math.sin(t*2+i));
+    cx.strokeStyle=rgba((0.55-i*0.07)*I); cx.lineWidth=i===0?2:1;
+    cx.beginPath(); cx.ellipse(CX,PY,rr,rr*0.22,0,0,Math.PI*2); cx.stroke();
+  }
+  // segmentos giratorios del pedestal
+  cx.lineWidth=3;
+  for(let i=0;i<4;i++){const a0=rot*3+i*Math.PI/2;cx.strokeStyle=rgba(0.8*I);cx.beginPath();cx.ellipse(CX,PY,PR*0.7,PR*0.7*0.22,0,a0,a0+0.6);cx.stroke();}
+  cx.globalAlpha=0.9*I; cx.drawImage(glow,CX-PR*0.5,PY-PR*0.18,PR,PR*0.36); cx.globalAlpha=1;
+  // haz vertical
+  const bg=cx.createLinearGradient(0,PY,0,CY);
+  bg.addColorStop(0,rgba(0.38*I)); bg.addColorStop(0.7,rgba(0.08*I)); bg.addColorStop(1,rgba(0));
+  cx.fillStyle=bg; cx.beginPath();
+  cx.moveTo(CX-PR*0.28,PY); cx.lineTo(CX-R*0.12,CY); cx.lineTo(CX+R*0.12,CY); cx.lineTo(CX+PR*0.28,PY); cx.fill();
+  for(const p of beam){
+    p.t+=p.v*dt/16*(state==="executing"||state==="coding"?2:1); if(p.t>1){p.t=0;p.x=Math.random()-.5;}
+    const y=lerp(PY,CY,p.t), w=lerp(PR*0.28,R*0.12,p.t);
+    cx.globalAlpha=(1-p.t)*0.9*I; const s=p.s*3; cx.drawImage(glow,CX+p.x*w*2-s,y-s,s*2,s*2);
+  }
+  cx.globalAlpha=1;
+
+  /* --- anillos orbitales --- */
+  for(let i=0;i<3;i++){
+    const tilt=0.28+i*0.12, ang=rot*(i%2?-1.3:1)+i*1.1;
+    cx.strokeStyle=rgba((0.18+0.06*i)*I); cx.lineWidth=1;
+    cx.beginPath(); cx.ellipse(CX,CY,R*(1.08+i*0.07),R*(1.08+i*0.07)*tilt,(i-1)*0.38+0.12*Math.sin(ang),0,Math.PI*2); cx.stroke();
+  }
+
+  /* --- esfera constelación --- */
+  const proj=[];
+  LAYERS.forEach((L,li)=>{
+    const a=rot*L.dir*(state==="coding"?1.6:1), ca=Math.cos(a), sa=Math.sin(a), ct=Math.cos(L.tilt), st=Math.sin(L.tilt);
+    const pp=L.pp||(L.pp=L.pts.map(()=>[0,0,0]));   // arrays reutilizados: sin basura por fotograma
+    const talk=state==="speaking"?audioLevel*0.05:0;
+    for(let i=0;i<L.pts.length;i++){
+      const P=L.pts[i], x=P[0], y=P[1], z=P[2];
+      let X=x*ca+z*sa, Z=-x*sa+z*ca; const Y=y*ct-Z*st; Z=y*st+Z*ct;
+      const rr=R*L.r*(1+0.015*Math.sin(t*1.5+L.phase[i])+talk), f=1.9/(2.6-Z*0.6), o=pp[i];
+      o[0]=CX+X*rr*f; o[1]=CY+Y*rr*f; o[2]=Z;
+    }
+    proj.push(pp);
+    // filamentos
+    cx.lineWidth=0.7;
+    const NB=5, paths=[];
+    for(let b=0;b<NB;b++) paths.push(new Path2D());
+    for(const [i,j] of L.links){
+      const A=pp[i],B=pp[j], d=(A[2]+B[2]+2)/4;          // 0..1 (lejos..cerca)
+      const p=paths[Math.min(NB-1,d*NB|0)]; p.moveTo(A[0],A[1]); p.lineTo(B[0],B[1]);
+    }
+    for(let b=0;b<NB;b++){ cx.strokeStyle=rgba((0.08+0.32*(b+0.5)/NB)*I*(li===2?0.7:1)); cx.stroke(paths[b]); }
+    // nodos
+    for(let i=0;i<pp.length;i++){
+      const x=pp[i][0], y=pp[i][1], z=pp[i][2], dep=(z+1)/2, tw=0.7+0.3*Math.sin(t*3+L.phase[i]);
+      const s=(1.2+dep*2.6)*(li===0?1:0.8);
+      cx.globalAlpha=Math.min(1,(0.25+dep*0.75)*tw*I);
+      cx.drawImage(glow,x-s*2,y-s*2,s*4,s*4);
+    }
+    cx.globalAlpha=1;
+    // destellos estelares
+    if(L.flare) for(let i=0;i<pp.length;i+=L.flare){const [x,y,z]=pp[i]; if(z>-0.1) star(x,y,3+z*4+(state==="speaking"?audioLevel*4:0),(0.45+0.55*z)*I*(0.6+0.4*Math.sin(t*2+i)));}
+  });
+  // destellos cardinales
+  [[CX,CY-R*1.04],[CX,CY+R*1.04],[CX-R*1.04,CY],[CX+R*1.04,CY]].forEach(([x,y],i)=>star(x,y,6+2*Math.sin(t*2+i),0.85*I));
+
+  /* --- chispas sinápticas (pensando) --- */
+  if(state==="thinking"&&Math.random()<0.5){const L=proj[Math.random()*proj.length|0],a=L[Math.random()*L.length|0];sparks.push({x:a[0],y:a[1],tx:CX,ty:CY,life:1});}
+  if(state==="coding"&&Math.random()<0.35){const L=proj[0],a=L[Math.random()*L.length|0],b=L[Math.random()*L.length|0];sparks.push({x:a[0],y:a[1],tx:b[0],ty:b[1],life:1});}
+  sparks=sparks.filter(s=>(s.life-=dt/700)>0);
+  for(const s of sparks){const p=1-s.life,x=lerp(s.x,s.tx,p),y=lerp(s.y,s.ty,p);cx.globalAlpha=s.life*I;cx.drawImage(glow,x-6,y-6,12,12);
+    cx.strokeStyle=rgba(0.5*s.life*I);cx.lineWidth=1;cx.beginPath();cx.moveTo(lerp(s.x,s.tx,Math.max(0,p-0.15)),lerp(s.y,s.ty,Math.max(0,p-0.15)));cx.lineTo(x,y);cx.stroke();}
+  cx.globalAlpha=1;
+
+  /* --- ondas acústicas entrantes (escuchando) / salientes (hablando) --- */
+  if((state==="listening"||state==="speaking")&&Math.random()<0.06+audioLevel*0.08) waves.push({p:0,dir:state==="listening"?-1:1});
+  waves=waves.filter(w=>(w.p+=dt/1400)<1);
+  for(const w of waves){const rr=w.dir<0?lerp(R*1.6,R*0.3,w.p):lerp(R*0.3,R*1.6,w.p);cx.strokeStyle=rgba((w.dir<0?w.p:1-w.p)*0.5*I);cx.lineWidth=1.5;cx.beginPath();cx.arc(CX,CY,Math.max(0,rr),0,Math.PI*2);cx.stroke();}
+
+  /* --- barrido de radar (ejecutando) --- */
+  if(state==="executing"){
+    const g=cx.createConicGradient?cx.createConicGradient(radar,CX,CY):null;
+    if(g){g.addColorStop(0,rgba(0.45*I));g.addColorStop(0.08,rgba(0));g.addColorStop(1,rgba(0));cx.fillStyle=g;cx.beginPath();cx.arc(CX,CY,R*1.25,0,Math.PI*2);cx.fill();}
+    cx.strokeStyle=rgba(0.8*I);cx.lineWidth=1.5;cx.beginPath();cx.moveTo(CX,CY);cx.lineTo(CX+Math.cos(radar)*R*1.25,CY+Math.sin(radar)*R*1.25);cx.stroke();
+  }
+
+  /* --- núcleo geométrico sagrado --- */
+  const CR=R*0.36;
+  // anillos concéntricos de precisión
+  [1.0,0.92,0.62].forEach((f,i)=>{cx.strokeStyle=rgba((0.7-i*0.15)*I);cx.lineWidth=i===0?1.6:1;cx.beginPath();cx.arc(CX,CY,CR*f,0,Math.PI*2);cx.stroke();});
+  // marcas de graduación giratorias
+  cx.save();cx.translate(CX,CY);cx.rotate(-innerRot*0.6);
+  for(let i=0;i<72;i++){const a=i/72*Math.PI*2,l=i%6===0?CR*0.1:CR*0.04;cx.strokeStyle=rgba((i%6===0?0.85:0.4)*I);cx.lineWidth=1;cx.beginPath();cx.moveTo(Math.cos(a)*CR*1.06,Math.sin(a)*CR*1.06);cx.lineTo(Math.cos(a)*(CR*1.06+l),Math.sin(a)*(CR*1.06+l));cx.stroke();}
+  // arcos internos acelerados
+  cx.rotate(innerRot*2.2);cx.lineWidth=2.5;
+  for(let i=0;i<3;i++){cx.strokeStyle=rgba(0.75*I);cx.beginPath();cx.arc(0,0,CR*0.77,i*2.094,i*2.094+0.8);cx.stroke();}
+  cx.restore();
+  // hexagrama
+  cx.save();cx.translate(CX,CY);cx.rotate(innerRot);
+  // brillo sin shadowBlur: trazo ancho y tenue + trazo fino brillante (mismo aspecto, mucho más barato)
+  const hex=new Path2D();
+  for(let s=0;s<2;s++){for(let i=0;i<3;i++){const a=-Math.PI/2+s*Math.PI+i*2.0944;const x=Math.cos(a)*CR*0.9,y=Math.sin(a)*CR*0.9;i?hex.lineTo(x,y):hex.moveTo(x,y);}hex.closePath();}
+  cx.lineJoin="round";
+  cx.lineWidth=7;cx.strokeStyle=rgba(0.12*I);cx.stroke(hex);
+  cx.lineWidth=3.5;cx.strokeStyle=rgba(0.25*I);cx.stroke(hex);
+  cx.lineWidth=1.6;cx.strokeStyle=rgba(0.95*I);cx.stroke(hex);
+  for(let i=0;i<6;i++){const a=-Math.PI/2+i*1.0472;star(Math.cos(a)*CR*0.9,Math.sin(a)*CR*0.9,2.5,0.7*I);}
+  cx.restore();
+  // núcleo energético
+  const pulse=1+0.06*Math.sin(t*3)+(state==="speaking"?audioLevel*0.35:0)+(state==="alert"?0.15*(strobe-0.6):0);
+  const cg=cx.createRadialGradient(CX,CY,0,CX,CY,CR*0.55*pulse);
+  cg.addColorStop(0,"rgba(255,255,255,0.95)");cg.addColorStop(0.25,rgba(0.9*I));cg.addColorStop(0.6,rgba(0.25*I));cg.addColorStop(1,rgba(0));
+  cx.fillStyle=cg;cx.beginPath();cx.arc(CX,CY,CR*0.55*pulse,0,Math.PI*2);cx.fill();
+  cx.globalAlpha=0.6*I;cx.drawImage(glow,CX-CR*1.6,CY-CR*1.6,CR*3.2,CR*3.2);cx.globalAlpha=1;
+  // pupila oscura + retícula
+  cx.globalCompositeOperation="source-over";
+  cx.fillStyle="rgba(0,6,12,0.92)";cx.beginPath();cx.arc(CX,CY,CR*0.14*pulse,0,Math.PI*2);cx.fill();
+  cx.globalCompositeOperation="lighter";
+  cx.strokeStyle=rgba(0.9*I);cx.lineWidth=1;cx.beginPath();cx.arc(CX,CY,CR*0.14*pulse,0,Math.PI*2);cx.stroke();
+  cx.strokeStyle=rgba(0.5*I);cx.beginPath();
+  cx.moveTo(CX-CR*0.3,CY);cx.lineTo(CX-CR*0.17,CY);cx.moveTo(CX+CR*0.17,CY);cx.lineTo(CX+CR*0.3,CY);
+  cx.moveTo(CX,CY-CR*0.3);cx.lineTo(CX,CY-CR*0.17);cx.moveTo(CX,CY+CR*0.17);cx.lineTo(CX,CY+CR*0.3);cx.stroke();
+  cx.fillStyle=rgba(0.9*I);cx.beginPath();cx.arc(CX,CY,1.6,0,Math.PI*2);cx.fill();
+
+  // Ecualizador
+  drawEq();
+}
+
+/* --- sincroniza el acento CSS del HUD con la matriz --- */
+let cssKey="";
+function syncCss(){const k=cur.color.map(v=>Math.round(v/4)*4).join(",");if(k===cssKey)return;cssKey=k;
+  document.documentElement.style.setProperty("--acc-rgb",k);document.documentElement.style.setProperty("--acc",`rgb(${k})`);}
+
+/* =====================================================================
+   ECUALIZADOR (22 barras)
+   ===================================================================== */
+const eq=$("eq"), bars=[];
+for(let i=0;i<22;i++){const b=document.createElement("i");eq.appendChild(b);bars.push(b);}
+function drawEq(){
+  const active=state==="speaking"||state==="listening";
+  bars.forEach((b,i)=>{
+    const c=1-Math.abs(i-10.5)/11;
+    const v=active? Math.min(1,audioLevel*(0.35+0.65*c)*(0.5+Math.random()*0.8)+0.05) : 0.04+0.03*Math.sin(t*2+i*0.5);
+    b.style.height=(v*100).toFixed(1)+"%";
+  });
+}
+
+/* =====================================================================
+   SÍNTESIS DE CÓDIGO LIVE
+   ===================================================================== */
+const KW=/\b(def|class|return|import|from|as|if|elif|else|for|while|in|try|except|finally|with|async|await|lambda|yield|raise|pass|None|True|False|self|const|let|var|function|new|this|null|true|false|export|default|param|foreach)\b/;
+const TOK=/(#[^\n]*|\/\/[^\n]*)|("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)|\b(\d+\.?\d*)\b|\b([A-Za-z_]\w*)(?=\s*\()|\b([A-Za-z_]\w*)\b/g;
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function highlight(src){
+  let out="",last=0;src.replace(TOK,(m,c,s,n,f,w,off)=>{out+=esc(src.slice(last,off));last=off+m.length;
+    if(c)out+=`<span class="tk-c">${esc(c)}</span>`;else if(s)out+=`<span class="tk-s">${esc(s)}</span>`;
+    else if(n)out+=`<span class="tk-n">${n}</span>`;else if(f)out+=KW.test(f)?`<span class="tk-k">${f}</span>`:`<span class="tk-f">${f}</span>`;
+    else if(KW.test(w))out+=`<span class="tk-k">${w}</span>`;else if(/^[A-Z]/.test(w))out+=`<span class="tk-b">${w}</span>`;else out+=w;return m;});
+  return out+esc(src.slice(last));
+}
+const codeEl=$("code"); let typer=null;
+function renderCode(src,caret){codeEl.innerHTML=highlight(src).split("\n").map((l,i,a)=>`<span class="l">${l||" "}${caret&&i===a.length-1?'<span class="caret"></span>':""}</span>`).join("");codeEl.scrollTop=codeEl.scrollHeight;}
+/* Historial REAL del núcleo: archivos que lee/escribe el agente, comandos y su salida, logs del motor */
+const KIND_ICON={write:"✎",edit:"±",read:"◉",output:"›_",tool:"⚙",log:"≡"};
+let codeItems=[], codeSel=null, liveTimer=null;
+function setLive(on){$("live").classList.toggle("idle",!on);$("live").textContent=on?"LIVE":"EN ESPERA";}
+function codeKey(it){return (it.path||"")+"|"+it.file;}
+function upsertCode(it){const k=codeKey(it);codeItems=codeItems.filter(x=>codeKey(x)!==k);codeItems.push(it);if(codeItems.length>10)codeItems.shift();}
+function renderTabs(){
+  $("codeTabs").innerHTML=codeItems.slice().reverse().map(it=>`<span class="tab${codeKey(it)===codeSel?" on":""}" data-k="${esc(codeKey(it))}" title="${esc(it.path||it.file)}"><i>${KIND_ICON[it.kind]||"•"}</i>${esc(it.file)}</span>`).join("");
+  $("codeTabs").querySelectorAll(".tab").forEach(t=>t.onclick=()=>{codeSel=t.dataset.k;showCode();});
+}
+function showCode(caret=false){
+  const it=codeItems.find(x=>codeKey(x)===codeSel);
+  if(!it){codeEl.innerHTML=`<div class="cempty">${online?"Sin actividad todavía. Aquí verá en tiempo real el código que escriba ULTRON, los archivos que lea, los comandos que ejecute con su salida y el registro del motor neuronal.":(location.protocol==="file:"?"Este archivo se abrió directamente. Abra Ultron (o <b>http://127.0.0.1:47800</b>) para conectar con el núcleo.":"Núcleo desconectado. Inicie <b>Ultron</b> para ver la actividad real.")}</div>`;$("codePath").textContent="";renderTabs();return;}
+  renderCode(it.content,caret);
+  const when=it.ts?new Date(it.ts*1000).toLocaleTimeString("es-ES",{hour12:false}):"";
+  $("codePath").textContent=`${it.path||it.file}${when?" · "+when:""} · ${it.content.split("\n").length} líneas`;
+  renderTabs();
+}
+let codeRaf=0;
+function onCode(m,live){
+  upsertCode(m); codeSel=codeKey(m); setLive(live);
+  if(!live){cancelAnimationFrame(codeRaf);codeRaf=0;showCode(false);}
+  else if(!codeRaf) codeRaf=requestAnimationFrame(()=>{codeRaf=0;showCode(true);});
+  clearTimeout(liveTimer); if(live) liveTimer=setTimeout(()=>setLive(false),1500);
+}
+
+/* =====================================================================
+   TERMINAL
+   ===================================================================== */
+const log=$("log");
+function md(s){return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");}
+const MAX_LOG=400;
+function addLine(cls,html){const d=document.createElement("div");d.className=cls;d.innerHTML=html;log.appendChild(d);
+  while(log.childElementCount>MAX_LOG&&log.firstElementChild!==streamEl&&log.firstElementChild!==thinkEl)log.firstElementChild.remove();
+  log.scrollTop=log.scrollHeight;return d;}
+function sys(s){addLine("sys",esc(s));}
+function userSay(s){addLine("u",`<b>[SEÑOR]:</b> ${md(s)}`);}
+function act(s){addLine("act",`» ${md(s)}`);}
+function utronSay(s,{speak=true}={}){addLine("a",`<b>[ULTRON]:</b> ${md(s)}`);if(speak)tts(s);else if(!busy)setState("idle");}
+let streamEl=null,streamTxt="";
+function streamStart(){streamTxt="";streamEl=addLine("a","<b>[ULTRON]:</b> <span></span>");}
+let streamRaf=0;
+function streamPush(d){if(!streamEl)streamStart();streamTxt+=d;
+  if(!streamRaf)streamRaf=requestAnimationFrame(()=>{streamRaf=0;if(streamEl){streamEl.lastChild.innerHTML=md(streamTxt);log.scrollTop=log.scrollHeight;}});}
+let thinkEl=null,thinkTxt="",thinkN=0;
+function thinkPush(d){if(!thinkEl){thinkTxt="";thinkN=0;thinkEl=addLine("think","");}thinkTxt=(thinkTxt+d).slice(-160);thinkN++;
+  thinkEl.textContent=`◌ razonando · ${thinkN} tokens · …${thinkTxt.replace(/\s+/g," ")}`;log.scrollTop=log.scrollHeight;}
+function thinkEnd(){if(thinkEl){thinkEl.textContent=`◌ razonó ${thinkN} tokens`;thinkEl=null;}}
+function streamEnd(){if(streamEl){cancelAnimationFrame(streamRaf);streamRaf=0;streamEl.lastChild.innerHTML=md(streamTxt);}const s=streamTxt;streamEl=null;streamTxt="";return s;}
+
+/* --- TTS del navegador (modo demo o si el backend no reproduce audio) --- */
+let ttsOn=true, busy=false;
+function pickVoice(){const v=speechSynthesis.getVoices();return v.find(x=>/es-(MX|US|419|CO|AR)/i.test(x.lang)&&/(Jorge|Alonso|Raul|Raúl|Gonzalo|Tomas|male|hombre)/i.test(x.name))||v.find(x=>/es-(MX|US|419|CO|AR|CL|PE)/i.test(x.lang))||v.find(x=>/^es/i.test(x.lang))||v[0];}
+function tts(text){
+  if(!ttsOn||!("speechSynthesis" in window)){setState("speaking");setTimeout(()=>{if(state==="speaking")setState("idle")},Math.min(6000,600+text.length*35));return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[`*#]/g,""));u.lang="es-MX";u.rate=0.95;u.pitch=0.55;const v=pickVoice();if(v){u.voice=v;$("voiceName").textContent=v.name.slice(0,22);}
+  u.onstart=()=>setState("speaking");
+  u.onboundary=()=>{extLevel=0.6+Math.random()*0.4;setTimeout(()=>extLevel=0,120);};
+  u.onend=u.onerror=()=>{extLevel=0;if(state==="speaking")setState(voiceLoop?"listening":"idle");};
+  speechSynthesis.speak(u);
+}
+if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=pickVoice;
+// Respaldo: el núcleo no pudo sintetizar (p. ej. sin internet) → frase a frase con la voz del sistema
+function ttsQueue(text){
+  if(!ttsOn||!("speechSynthesis" in window))return;
+  const u=new SpeechSynthesisUtterance(text.replace(/[`*#]/g,""));u.lang="es-MX";u.rate=0.95;u.pitch=0.55;const v=pickVoice();if(v)u.voice=v;
+  u.onstart=()=>setState("speaking"); u.onend=()=>{if(!speechSynthesis.pending&&state==="speaking")setState(voiceLoop?"listening":"idle");};
+  speechSynthesis.speak(u);
+}
+
+/* =====================================================================
+   CONEXIÓN CON EL BACKEND (utron_core) — WebSocket con reconexión
+   ===================================================================== */
+const WS_URL = (location.protocol.startsWith("http") ? `ws://${location.host}` : "ws://127.0.0.1:47800") + "/ws";
+let ws=null, online=false, pendingConfirm=null;
+function connect(){
+  try{ ws=new WebSocket(WS_URL);}catch(e){return setTimeout(connect,4000);}
+  ws.onopen=()=>{online=true;firstEngine=true;setTimeout(()=>send({type:"cloud_get"}),300);$("hudLink").textContent="NÚCLEO EN LÍNEA";$("hudLink").className="ok";$("telSrc").textContent="LIVE";sys("ENLACE ESTABLECIDO CON utron_core · "+WS_URL);showCode();};
+  ws.onclose=()=>{if(online)sys("ENLACE PERDIDO CON EL NÚCLEO — reintentando cada 4 s");online=false;$("hudLink").textContent="DESCONECTADO";$("hudLink").className="bad";$("telSrc").textContent="SIN ENLACE";clearTelemetry();showCode();setTimeout(connect,4000);};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handle(m);};
+}
+function send(o){if(online)ws.send(JSON.stringify(o));}
+function handle(m){
+  if(m.type==="telemetry") feedGlyphs([m.cpu,m.ram_pct,m.vram_pct||0,m.procs||0,m.ram_used*1000].map(v=>Math.round(v*100).toString(16).toUpperCase()).join(""));
+  if(m.type==="code_history") (m.items||[]).forEach(it=>feedGlyphs(it.content.slice(-400)));
+  if(m.type==="engine") feedGlyphs(`${m.name}${m.model}${m.url}`);
+  feedGlyphs(m.text||m.content&&m.content.slice(-200)||m.command||(m.lines&&m.lines.slice(-2).join(""))||"");
+  switch(m.type){
+    case "state": setState(m.state); break;
+    case "telemetry": applyTelemetry(m); break;
+    case "engine": applyEngine(m); break;
+    case "reasoning": thinkPush(m.text); break;
+    case "chat_start": thinkEnd(); streamStart(); break;
+    case "chat_delta": streamPush(m.text); break;
+    case "chat_end": {const s=streamEnd()||m.text||""; busy=false; if(m.speak!==false&&!m.audio_handled) tts(s); else if(state!=="speaking")setState(voiceLoop?"listening":"idle"); break;}
+    case "chat": busy=false; utronSay(m.text,{speak:m.speak!==false&&!m.audio_handled}); break;
+    case "action": thinkEnd(); act(m.text); break;
+    case "error": addLine("err","✖ "+esc(m.text)); busy=false; break;
+    case "code": onCode(m,false); break;
+    case "code_live": onCode(m,true); break;
+    case "code_history": codeItems=m.items||[]; codeSel=codeItems.length?codeKey(codeItems[codeItems.length-1]):null; showCode(); break;
+    case "confirm": askConfirm(m.command,m.reason,ok=>send({type:"confirm_reply",id:m.id,ok}),m.audio_handled); break;
+    case "audio_level": extLevel=m.level; break;
+    case "tts_fallback": ttsQueue(m.text); break;
+    case "transcript": userSay(m.text); break;
+    case "memory": $("memV").textContent=m.count; break;
+    case "tokens": applyTokens(m); break;
+    case "llm_status": renderLlm(m); break;
+    case "lib_results": renderLibResults(m); break;
+    case "movil_status": renderMovil(m); break;
+    case "lib_files": renderLibFiles(m); break;
+    case "lib_downloads": renderLibDownloads(m.items||[]); break;
+    case "lib_error": $("lInfo").textContent="⚠ "+m.text; $("lInfo").style.color="#FF2A55"; break;
+    case "llm_log": $("llmLog").textContent=m.lines.join("\n"); $("llmLog").scrollTop=1e9; if(llm)$("llmMsg").textContent=`Cargando… ${m.elapsed}s`; break;
+    case "chat_history":   // conversación anterior restaurada (se muestra una vez, sin voz)
+      if(historyShown||!m.items||!m.items.length)break; historyShown=true;
+      sys(`— CONVERSACIÓN ANTERIOR RESTAURADA (${m.items.length} mensajes) —`);
+      for(const it of m.items){
+        const when=(it.ts||"").slice(11,16);
+        if(it.role==="user") addLine("u prev",`<b>[SEÑOR ${when}]:</b> ${md(it.content)}`);
+        else addLine("a prev",`<b>[ULTRON ${when}]:</b> ${md(it.content)}`);
+      }
+      sys("— CONTINUACIÓN —");
+      break;
+    case "need_model":   // sin modelo: abrir la configuración para elegirlo
+      utronSay("Señor, "+m.text.charAt(0).toLowerCase()+m.text.slice(1),{speak:false});
+      cfgTab="eng"; document.querySelectorAll("#cfg [data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab==="eng")); openCfg();
+      break;
+    case "locale": timeFmt=m; $("clock").textContent=fmtTime(new Date()); break;
+    case "voice_status":
+      voiceIdle = !m.wake ? "EN ESPERA" : (m.mic ? "ESPERANDO «ULTRON»" : "SIN MICRÓFONO");
+      voiceLoop = !!m.continuous; $("voiceBtn").classList.toggle("on",voiceLoop);
+      $("voiceBtn").textContent = voiceLoop ? "🎙 VOZ CONTINUA · ON" : "🎙 VOZ CONTINUA";
+      if(state!=="listening"&&state!=="speaking") $("vocState").textContent = voiceIdle;
+      $("vocState").title = m.mic ? "Micrófono: "+m.mic : "Conecte un micrófono: Ultron lo detectará solo";
+      break;
+    case "cloud_settings": renderCloud(m); break;
+    case "mem_status": renderMem(m); break;
+    case "mem_result":
+      renderMem(m.status);
+      $("mInfo").innerHTML = m.error ? `<span style="color:#FF2A55">✖ ${esc(m.error)}</span>`
+        : m.cancelado ? "Operación cancelada."
+        : m.respaldo ? `✓ Respaldo guardado en <b>${esc(m.respaldo)}</b> (${(m.bytes/1024).toFixed(0)} KB)`
+        : m.restaurado ? `✓ Memoria restaurada desde <b>${esc(m.restaurado)}</b>. La anterior quedó guardada en ${esc(m.respaldo_previo)}`
+        : m.limpiado ? `✓ Limpieza hecha: ${{conversacion:"conversaciones",recuerdos:"recuerdos y actividades",todo:"toda la memoria"}[m.limpiado]}` : "";
+      break;
+    case "cloud_models": renderCloudModels(m); break;
+    case "cloud_test":
+      $("cInfo").innerHTML = m.ok ? `✓ Conexión correcta con <b>${esc(m.model)}</b> en ${m.seconds}s · respuesta: «${esc(m.reply)}»`
+                                  : `<span style="color:#FF2A55">✖ ${esc(m.error)}</span>`;
+      break;
+    case "general_settings":
+      $("gWake").checked = m.settings.wake_on_start !== false;
+      $("gThink").value = m.settings.reasoning || "auto";
+      $("gDir").value=m.settings.work_dir||""; $("gDir").placeholder=m.work_dir; $("gSync").checked=!!m.settings.allow_synced;
+      $("gHint").innerHTML=`Ultron guarda ahí lo que crea: <b>${esc(m.work_dir)}</b>`+(m.work_dir_sync?` <span style="color:#FF2A55">⚠ está sincronizada con ${esc(m.work_dir_sync)}</span>`:" · carpeta local, sin sincronizar ✓");
+      break;
+    case "voice_settings": renderVoice(m); renderVoiceSel(m);
+      {const v=m.settings,n=(m.voices.find(x=>x[0]===v.edge_voice)||[,v.edge_voice])[1];
+       const fx={natural:"natural",robot:"metálica",ultron:"IA robótica",mayordomo:"mayordomo IA"}[v.effect]||v.effect;
+       $("voiceName").textContent=`${n} · ${fx}`;} break;
+  }
+}
+function applyTelemetry(m){
+  setBar("cpu",m.cpu,`${m.cpu.toFixed(0)}%`);
+  setBar("ram",m.ram_pct,`${m.ram_used.toFixed(1)} / ${m.ram_total.toFixed(1)} GB`);
+  if(m.vram_pct!=null)setBar("vram",m.vram_pct,`${m.vram_pct.toFixed(1)}%`+(m.gpu?` · ${m.gpu}`:""));else setBar("vram",0,"N/D");
+  if(m.procs!=null)$("procV").textContent=m.procs;
+  if(m.memories!=null)$("memV").textContent=m.memories;
+}
+let firstEngine=true, historyShown=false;
+function applyEngine(m){
+  if(firstEngine){firstEngine=false;
+    sys(`NÚCLEO ULTRON V${VERSION} · MOTOR: ${m.online?`${m.name} · ${m.model}`:"ninguno en línea"} · ${navigator.platform||""}`);
+    utronSay(m.online?`Enlace establecido, señor. Opero con ${m.name} y el modelo ${m.model}. A sus órdenes.`
+      :"Enlace establecido, señor, pero no hay ningún motor neuronal en línea. Puede cargar un modelo desde el panel de configuración.",{speak:false});}
+  $("engName").textContent=m.name||"—"; $("engModel").textContent=m.model||"—"; $("engUrl").textContent=(m.url||"").replace(/^https?:\/\//,"");
+  $("engState").textContent=m.online?"EN LÍNEA":"SIN MOTOR"; $("engState").className=m.online?"ok":"bad";
+  if(m.key&&[...$("engineSel").options].some(o=>o.value===m.key)&&$("engineSel").value!=="auto"||m.forced) $("engineSel").value=m.forced?m.key:"auto";
+}
+function setBar(id,pct,txt){$(id+"B").style.width=Math.max(0,Math.min(100,pct))+"%";$(id+"V").textContent=txt;}
+
+/* Sin núcleo no se inventan datos: los indicadores muestran «—». */
+// ---- tokens en vivo (lo que el modelo lee, piensa y escribe, y el contexto ocupado)
+let tokTimer=null,tokT0=0;
+function fmtK(n){n=+n||0;return n>=10000?(n/1000).toFixed(1)+"K":n.toLocaleString("es");}
+function applyTokens(m){
+  const names={leyendo:"LEYENDO",pensando:"PENSANDO",escribiendo:"ESCRIBIENDO",herramienta:"USANDO HERRAMIENTA",listo:"LISTO"};
+  const ph=$("tokPhase"); ph.textContent=names[m.phase]||String(m.phase||"").toUpperCase();
+  ph.className=m.phase==="listo"?"":"live";
+  const max=+m.ctx_max||0, used=+m.ctx_used||0;
+  if(max){const pct=Math.min(100,used*100/max);setBar("tokCtx",pct,`${fmtK(used)} / ${fmtK(max)} (${pct.toFixed(0)}%)`);
+    $("tokCtxB").style.background=pct>90?"linear-gradient(90deg,#a33,#f55)":pct>75?"linear-gradient(90deg,#a83,#fb5)":"";}
+  else setBar("tokCtx",0,fmtK(used)+" tok");
+  if(m.phase==="leyendo"){            // el motor está leyendo el prompt: contador de segundos en vivo
+    tokT0=Date.now()-(m.elapsed||0)*1000; clearInterval(tokTimer);
+    const tick=()=>{$("tokRead").textContent=`~${fmtK(m.prompt)} tok · ${((Date.now()-tokT0)/1000).toFixed(0)} s`;};
+    tick(); tokTimer=setInterval(tick,500);
+  } else { clearInterval(tokTimer); tokTimer=null;
+    if(m.read!=null){$("tokRead").textContent=`${fmtK(m.read)} · ${m.read_s}s`+(m.cached?` · ${fmtK(m.cached)} caché`:"");
+      $("tokRead").title=`Leyó ${m.read} tokens nuevos en ${m.read_s} s (${m.read_tps} t/s); ${m.cached||0} ya estaban en la caché`;}
+  }
+  $("tokThink").textContent=m.think?fmtK(m.think)+" tok":"—";
+  $("tokOut").textContent=m.out?fmtK(m.out)+" tok":"—";
+  $("tokTps").textContent=m.tps?`${m.tps} t/s`:"—";
+}
+function clearTelemetry(){["cpu","ram","vram"].forEach(id=>setBar(id,0,"—"));$("procV").textContent="—";$("memV").textContent="—";
+  ["engName","engModel","engUrl"].forEach(id=>$(id).textContent="—");$("engState").textContent="SIN ENLACE";$("engState").className="bad";}
+clearTelemetry();
+
+/* =====================================================================
+   ENTRADA DE ÓRDENES
+   ===================================================================== */
+const cmd=$("cmd");
+/* --- imágenes adjuntas (Ctrl+V, arrastrar, 📎): se reducen a 1024 px y van al modelo con visión --- */
+let attachments=[];
+const MAX_ATT=4;
+function renderAtt(){
+  const row=$("attRow");
+  row.innerHTML=attachments.map((u,i)=>`<div class="att"><img src="${u}"><b data-i="${i}" title="Quitar">×</b></div>`).join("");
+  row.classList.toggle("on",attachments.length>0);
+  row.querySelectorAll("b").forEach(b=>b.onclick=()=>{attachments.splice(+b.dataset.i,1);renderAtt();});
+}
+function addImage(file){
+  if(!file||!file.type||!file.type.startsWith("image/"))return;
+  if(attachments.length>=MAX_ATT){addLine("sys",`Máximo ${MAX_ATT} imágenes por orden.`);return;}
+  const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{
+    const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    attachments.push(c.toDataURL("image/jpeg",0.85));renderAtt();cmd.focus();};im.src=rd.result;};
+  rd.readAsDataURL(file);
+}
+cmd.addEventListener("paste",e=>{const items=[...(e.clipboardData||{}).items||[]].filter(i=>i.type.startsWith("image/"));
+  if(items.length){e.preventDefault();items.forEach(i=>addImage(i.getAsFile()));}});
+$("bAtt").onclick=()=>$("fileImg").click();
+$("fileImg").onchange=e=>{[...e.target.files].forEach(addImage);e.target.value="";};
+const termEl=$("term");
+["dragenter","dragover"].forEach(ev=>termEl.addEventListener(ev,e=>{if([...e.dataTransfer.types].includes("Files")){e.preventDefault();termEl.classList.add("drag");}}));
+["dragleave","drop"].forEach(ev=>termEl.addEventListener(ev,()=>termEl.classList.remove("drag")));
+termEl.addEventListener("drop",e=>{e.preventDefault();[...e.dataTransfer.files].forEach(addImage);});
+function submit(text){
+  text=(text??cmd.value).trim();
+  const images=attachments.slice();
+  if(!text&&!images.length)return;
+  if(!text)text="Analiza esta imagen.";
+  cmd.value="";autoGrow();attachments=[];renderAtt();
+  userSay(text+(images.length?`  📎 ${images.length} imagen${images.length>1?"es":""}`:""));
+  if(images.length){const d=document.createElement("div");d.className="logimg";d.innerHTML=images.map(u=>`<img src="${u}">`).join("");$("log").appendChild(d);$("log").scrollTop=1e9;}
+  if(online){busy=true;setState("thinking");send(images.length?{type:"user",text,images}:{type:"user",text});}
+  else addLine("err","✖ Núcleo desconectado: la orden no se envió. Inicie <b>Ultron.bat</b> (o <code>python -m utron_core</code>); el HUD se conectará solo.");
+}
+function autoGrow(){cmd.style.height="28px";cmd.style.height=Math.min(110,cmd.scrollHeight)+"px";}
+cmd.addEventListener("input",autoGrow);
+cmd.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit();}});
+$("send").onclick=()=>submit();
+
+/* --- motor en la nube (⚙ → NUBE) --- */
+let cloud=null, cloudModels=[];
+function renderCloud(m){
+  cloud=m; const c=m.settings;
+  $("cProv").innerHTML=m.providers.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  $("cProv").value=c.provider||"openrouter"; $("cOn").checked=!!c.enabled;
+  $("cUrl").value=c.base_url||""; $("cUrl").placeholder=m.default_url||"https://…/v1";
+  $("cKey").value=""; $("cKey").placeholder=m.key_set?`clave guardada (${m.key_mask}) · déjelo vacío para mantenerla`:"pegue aquí su clave";
+  if(c.model&&!cloudModels.some(x=>x.id===c.model)) $("cModel").innerHTML=`<option value="${esc(c.model)}">${esc(c.model)}</option>`;
+  $("cModel").value=c.model||"";
+  $("cInfo").textContent=m.key_set?(c.enabled&&c.model?`Activo: ${c.model}`:"Clave guardada. Cargue los modelos, elija uno y active «Usar un motor en la nube»."):"";
+}
+function cloudForm(){return{enabled:$("cOn").checked,provider:$("cProv").value,base_url:$("cUrl").value.trim(),
+  model:$("cModel").value,api_key:$("cKey").value.trim()};}
+function renderCloudModels(m){
+  if(m.error){$("cInfo").innerHTML=`<span style="color:#FF2A55">✖ ${esc(m.error)}</span>`;return;}
+  cloudModels=m.models||[]; fillCloudModels();
+  $("cInfo").textContent=`${m.count} modelos disponibles. Elija uno (puede filtrar la lista) y pulse GUARDAR.`;
+}
+function fillCloudModels(){
+  const q=$("cFilter").value.trim().toLowerCase(), cur=$("cModel").value||(cloud&&cloud.settings.model)||"";
+  const list=cloudModels.filter(x=>!q||x.id.toLowerCase().includes(q)||(x.name||"").toLowerCase().includes(q));
+  $("cModel").innerHTML=(list.length?"":`<option value="">— sin resultados —</option>`)+list.map(x=>
+    `<option value="${esc(x.id)}">${esc(x.id)}${x.ctx?` · contexto ${Math.round(x.ctx/1000)}K`:""}${x.max_output?` · respuesta máx. ${Math.round(x.max_output/1000)}K`:""}</option>`).join("");
+  if(list.some(x=>x.id===cur))$("cModel").value=cur;
+}
+$("cFilter").addEventListener("input",fillCloudModels);
+$("cProv").onchange=()=>{const p=cloud&&cloud.providers.find(x=>x.id===$("cProv").value);$("cUrl").value="";$("cUrl").placeholder=(p&&p.url)||"https://…/v1";
+  cloudModels=[];$("cModel").innerHTML=`<option value="">— cargue los modelos —</option>`;$("cInfo").textContent="";};
+$("cEye").onclick=()=>{$("cKey").type=$("cKey").type==="password"?"text":"password";};
+$("cLoad").onclick=()=>{$("cInfo").textContent="Cargando modelos del proveedor…";send({type:"cloud_models",settings:cloudForm()});};
+$("cTest").onclick=()=>{$("cInfo").textContent="Probando la conexión…";send({type:"cloud_test",settings:cloudForm()});};
+$("cSave").onclick=()=>{const f=cloudForm();if(f.enabled&&!f.model){$("cInfo").innerHTML='<span style="color:#FF2A55">Elija un modelo antes de activarla.</span>';return;}
+  send({type:"cloud_set",settings:f});sys("CONFIGURACIÓN DE LA NUBE GUARDADA");};
+$("cClear").onclick=()=>{send({type:"cloud_set",settings:{clear_key:true,enabled:false}});sys("CLAVE DE LA NUBE BORRADA");};
+
+/* --- memoria (⚙ → MEMORIA) --- */
+function renderMem(m){ if(!m)return;
+  $("mStat").innerHTML=`<b>${m.mensajes}</b> mensajes de conversación · <b>${m.recuerdos}</b> recuerdos · <b>${m.actividades}</b> actividades · ${(m.bytes/1024).toFixed(0)} KB`;}
+$("mBackup").onclick=()=>{$("mInfo").textContent="Elija dónde guardar el respaldo (ventana de Windows)…";send({type:"mem_backup"});};
+$("mRestore").onclick=()=>{
+  askConfirm("Restaurar la memoria desde un respaldo","se reemplazará la memoria actual; antes se guardará una copia automática",ok=>{
+    if(ok){$("mInfo").textContent="Elija el respaldo a restaurar (ventana de Windows)…";send({type:"mem_restore"});}},true);};
+$("mClear").onclick=()=>{const w=$("mWhat").value,txt=$("mWhat").selectedOptions[0].text;
+  askConfirm("Limpiar la memoria: "+txt,"se borrará de forma definitiva; si lo quiere conservar, haga antes un respaldo",ok=>{
+    if(ok){$("mInfo").textContent="Limpiando…";send({type:"mem_clear",what:w});}},true);};
+
+/* --- confirmación de seguridad --- */
+function askConfirm(command,reason,cb,audioHandled){
+  setState("alert"); $("hudSec").textContent="CONFIRMACIÓN";$("hudSec").className="bad";
+  $("cfCmd").textContent=command; $("cfText").textContent=`Señor, la siguiente acción es potencialmente destructiva${reason?` (${reason})`:""}. Requiero su autorización explícita.`;
+  $("confirm").classList.add("show");
+  if(!audioHandled) tts("Señor, esta acción es potencialmente destructiva. Necesito su autorización.");  // solo si el núcleo no habla
+  pendingConfirm=ok=>{$("confirm").classList.remove("show");$("hudSec").textContent="ARMADA";$("hudSec").className="ok";setState(ok?"executing":"idle");pendingConfirm=null;cb(ok);};
+}
+$("cfYes").onclick=()=>pendingConfirm&&pendingConfirm(true);
+$("cfNo").onclick=()=>pendingConfirm&&pendingConfirm(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pendingConfirm)pendingConfirm(false);});
+// F11: pantalla completa (en la app nativa la gestiona la ventana; en el navegador, la API Fullscreen)
+document.addEventListener("keydown",e=>{
+  if(e.key!=="F11")return; e.preventDefault();
+  if(window.pywebview&&window.pywebview.api) window.pywebview.api.toggle_fullscreen();
+  else if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen();
+});
+
+/* --- botones de la barra superior --- */
+$("bAudio").onclick=e=>{ttsOn=!ttsOn;e.currentTarget.classList.toggle("on",ttsOn);e.currentTarget.classList.toggle("off",!ttsOn);if(!ttsOn)speechSynthesis.cancel();send({type:"set_tts",on:ttsOn});sys("SÍNTESIS DE VOZ "+(ttsOn?"ACTIVADA":"SILENCIADA"));};
+$("bReset").onclick=()=>{speechSynthesis.cancel();setState("thinking");$("hudCore").textContent="REINICIANDO…";send({type:"reset"});
+  setTimeout(()=>{log.innerHTML="";firstEngine=true;historyShown=true;boot();if(online)send({type:"llm_get"});$("hudCore").textContent="SINCRONIZADO";},900);};
+$("bVision").onclick=()=>submit("Captura la pantalla y dime qué ves");
+$("bWeb").onclick=()=>{cmd.value="Busca en internet: ";cmd.focus();};
+$("bCode").onclick=()=>{cmd.value="Programa ";cmd.focus();};
+$("bSec").onclick=()=>{sys("PROTOCOLO DE SEGURIDAD: confirmación obligatoria para acciones destructivas · ACTIVO");setState("alert");setTimeout(()=>{if(state==="alert"&&!pendingConfirm)setState("idle")},1800);};
+$("bBrowser").onclick=()=>{
+  if(online){send({type:"open_browser"});sys("ABRIENDO INTERFAZ EN EL NAVEGADOR PREDETERMINADO…");}
+  else{window.open(location.href,"_blank");}
+};
+$("engineSel").onchange=e=>{const v=e.target.value;sys("MOTOR NEURONAL → "+e.target.selectedOptions[0].text);
+  if(v==="cloud"&&cloud&&!(cloud.key_set&&cloud.settings.enabled&&cloud.settings.model)){   // sin configurar: abrir la pestaña
+    cfgTab="nube";document.querySelectorAll("#cfg [data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab==="nube"));openCfg();}
+  if(online)send({type:"set_engine",engine:v});else addLine("err","✖ Núcleo desconectado: no se puede cambiar de motor.");};
+
+/* =====================================================================
+   VOZ: dictado + voz continua con palabra clave "Ultron"
+   ===================================================================== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, voiceLoop=false, dictating=false;
+function makeRec(continuous){
+  if(!SR){sys("RECONOCIMIENTO DE VOZ NO DISPONIBLE EN ESTE NAVEGADOR — use el pipeline faster-whisper del backend");return null;}
+  const r=new SR();r.lang="es-ES";r.continuous=continuous;r.interimResults=true;return r;
+}
+$("bMic").onclick=()=>{
+  if(online){send({type:"listen_once"});return;}       // el backend usa faster-whisper
+  if(dictating){rec&&rec.stop();return;}
+  rec=makeRec(false);if(!rec)return;dictating=true;$("bMic").classList.add("on");setState("listening");
+  rec.onresult=e=>{const r=[...e.results].map(x=>x[0].transcript).join("");cmd.value=r;autoGrow();if(e.results[e.results.length-1].isFinal)submit(r);};
+  rec.onend=()=>{dictating=false;$("bMic").classList.remove("on");if(state==="listening")setState("idle");};
+  rec.start();
+};
+$("voiceBtn").onclick=()=>{
+  voiceLoop=!voiceLoop;$("voiceBtn").classList.toggle("on",voiceLoop);
+  $("voiceBtn").textContent=voiceLoop?"🎙 VOZ CONTINUA · ON":"🎙 VOZ CONTINUA";
+  if(online){send({type:"voice_loop",on:voiceLoop});sys(voiceLoop?"VOZ CONTINUA: tras responder, Ultron sigue escuchando sin que repita su nombre":"VOZ CONTINUA DESACTIVADA · diga «Ultron» para darle una orden");return;}
+  if(voiceLoop){
+    rec=makeRec(true);if(!rec){voiceLoop=false;$("voiceBtn").classList.remove("on");return;}
+    setState("listening");sys("VOZ CONTINUA ACTIVA — diga «Ultron» seguido de su orden");
+    rec.onresult=e=>{const r=e.results[e.results.length-1];if(!r.isFinal)return;const txt=r[0].transcript.trim();
+      const m=txt.match(/\bu?tr[oó]n\b[,.\s]*(.*)/i); if(m&&m[1]) submit(m[1]);};
+    rec.onend=()=>{if(voiceLoop)try{rec.start()}catch{}};
+    rec.start();
+  }else{rec&&rec.stop();setState("idle");sys("VOZ CONTINUA DESACTIVADA");}
+};
+
+/* =====================================================================
+   CONFIGURACIÓN: MOTOR LLAMA.CPP Y VOZ
+   ===================================================================== */
+let llm=null, selModel="", cfgTab="eng";
+function openCfg(){
+  $("cfg").classList.add("show");
+  $("cfgOff").style.display=online?"none":"block";
+  const TABS={eng:["tabEng","actEng"],voz:["tabVoz","actVoz"],nube:["tabNube","actNube"],mem:["tabMem","actMem"],gen:["tabGen","actGen"],lib:["tabLib","actLib"],movil:["tabMovil","actMovil"]};
+  for(const k in TABS){const on=online&&cfgTab===k;$(TABS[k][0]).style.display=on?"flex":"none";$(TABS[k][1]).style.display=on?"flex":"none";}
+  if(online){send({type:"llm_get"});send({type:"voice_get"});send({type:"general_get"});send({type:"cloud_get"});send({type:"mem_get"});}
+}
+document.querySelectorAll("#cfg [data-tab]").forEach(b=>b.onclick=()=>{cfgTab=b.dataset.tab;document.querySelectorAll("#cfg [data-tab]").forEach(x=>x.classList.toggle("on",x===b));openCfg();});
+$("bCfg").onclick=openCfg;
+$("cfgClose").onclick=()=>$("cfg").classList.remove("show");
+$("cfg").addEventListener("mousedown",e=>{if(e.target.id==="cfg")$("cfg").classList.remove("show");});
+
+/* ---------- MODO MÓVIL (Tailscale) ---------- */
+let mvTimer=null;
+document.querySelector('#cfg [data-tab="movil"]').addEventListener("click",()=>{if(online)send({type:"movil_get"});});
+function renderMovil(m){
+  const ts=m.tailscale||{};
+  $("mvChips").innerHTML=[
+    ts.installed?`Tailscale <b>${ts.online?"conectado":"desconectado"}</b>`:`Tailscale <b>no instalado</b>`,
+    ts.dns?`Este PC <b>${esc(ts.dns)}</b>`:"",
+    ts.dns?`HTTPS <b>${ts.https?"activado":"desactivado"}</b>`:"",
+    ...(ts.devices||[]).filter(d=>/android|ios/i.test(d.os||"")).map(d=>`📱 <b>${esc(d.name)}</b> ${d.online?"en línea":"desconectado"}`),
+  ].filter(Boolean).map(x=>`<span class="chip">${x}</span>`).join("");
+  $("mvOn").checked=!!m.enabled; $("mvOn").disabled=!ts.installed;
+  $("mvUrl").value=m.enabled?(m.url||""):"";
+  $("mvPin").disabled=!m.enabled;
+  const devs=m.devices||[];
+  $("mvDevs").innerHTML=devs.length?devs.map(d=>`<div style="display:flex;gap:10px;align-items:center;padding:4px 0">📱 <b style="color:var(--txt)">${esc(d.name)}</b>
+    <span style="flex:1">vinculado ${new Date(d.created*1000).toLocaleDateString()} · último uso ${new Date(d.last*1000).toLocaleString()}</span>
+    <button class="btn warn" data-rv="${esc(d.id)}">REVOCAR</button></div>`).join(""):"Ninguno todavía.";
+  $("mvDevs").querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{if(confirm("¿Quitar el acceso a este móvil? Tendrá que volver a vincularse con un PIN."))send({type:"movil_revoke",id:b.dataset.rv});});
+  clearInterval(mvTimer);
+  if(m.pin){let left=m.seconds;const show=()=>{$("mvPinBox").style.display="block";
+      $("mvPinBox").innerHTML=`${m.pin}<div class="hint" style="font-family:inherit;font-size:12px;letter-spacing:0">caduca en ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</div>`;
+      if(left--<=0){clearInterval(mvTimer);$("mvPinBox").style.display="none";}};show();mvTimer=setInterval(show,1000);}
+  else $("mvPinBox").style.display="none";
+  $("mvInfo").style.color=m.error?"#FF2A55":"";
+  $("mvInfo").textContent=m.error?("⚠ "+m.error):!ts.installed?"Instale Tailscale en este PC (tailscale.com/download) y entre con su cuenta.":
+    !ts.https&&ts.dns?"Active HTTPS en su red de Tailscale (login.tailscale.com → DNS → HTTPS Certificates).":"";
+}
+$("mvOn").onchange=e=>{$("mvInfo").style.color="";$("mvInfo").textContent=e.target.checked?"Publicando ULTRON en su red privada de Tailscale…":"Desactivando…";
+  send({type:"movil_set",on:e.target.checked});};
+$("mvPin").onclick=()=>send({type:"movil_pin"});
+$("mvCopy").onclick=()=>{if($("mvUrl").value){navigator.clipboard.writeText($("mvUrl").value);$("mvInfo").style.color="";$("mvInfo").textContent="Dirección copiada.";}};
+
+/* ---------- BIBLIOTECA DE MODELOS ---------- */
+let libRepo="", libFiles=null, libSearched=false; const libDone=new Set();
+const LIB_QUICK=["Qwen","Llama","Gemma","Mistral","DeepSeek","Phi","GLM","Coder","Hermes"];
+$("lQuick").innerHTML=LIB_QUICK.map(q=>`<span class="chip" style="cursor:pointer" data-q="${q}">${q}</span>`).join("");
+$("lQuick").querySelectorAll("[data-q]").forEach(c=>c.onclick=()=>{$("lQ").value=c.dataset.q;libSearch();});
+function libSearch(){libSearched=true;$("lInfo").style.color="";$("lInfo").textContent="Buscando en "+$("lSrc").selectedOptions[0].text+"…";
+  $("lRes").innerHTML=`<div class="hint" style="padding:14px">Buscando…</div>`;send({type:"lib_search",q:$("lQ").value.trim(),source:$("lSrc").value});}
+$("lGo").onclick=libSearch; $("lSrc").onchange=libSearch;
+$("lQ").addEventListener("keydown",e=>{if(e.key==="Enter")libSearch();});
+document.querySelector('#cfg [data-tab="lib"]').addEventListener("click",()=>{if(!online)return;send({type:"lib_list"});if(!libSearched)libSearch();});
+function capBadges(x){return (x.vision?`<span class="cap v" title="Puede ver imágenes (necesita el proyector mmproj)">👁 VISIÓN</span>`:"")
+  +(x.tools?`<span class="cap t" title="Su plantilla admite llamadas a herramientas">🛠 HERRAMIENTAS</span>`:"")
+  +(x.moe?`<span class="cap e" title="Mezcla de expertos: solo una parte se activa en cada token">MoE</span>`:"");}
+function fmtN(n){return n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?Math.round(n/1e3)+"K":String(n||0);}
+function renderLibResults(m){
+  const it=m.items||[];
+  $("lInfo").style.color="";$("lInfo").textContent=`${it.length} modelos · ordenados por descargas.`;
+  $("lRes").innerHTML=it.length?it.map(x=>`<div class="lrow${x.repo===libRepo?" sel":""}" data-r="${esc(x.repo)}"><span class="t">${esc(x.repo)}</span>
+    <span class="m">${x.params?`<b style="color:var(--txt)">${esc(x.params)}</b>`:""}${capBadges(x)}<span>⬇ ${fmtN(x.downloads)}</span>${x.updated?`<span>${esc(x.updated)}</span>`:""}</span></div>`).join("")
+    :`<div class="hint" style="padding:14px">Sin resultados.</div>`;
+  $("lRes").querySelectorAll(".lrow").forEach(r=>r.onclick=()=>{libRepo=r.dataset.r;$("lRes").querySelectorAll(".lrow").forEach(x=>x.classList.toggle("sel",x===r));
+    $("lFiles").innerHTML=`<div class="hint" style="padding:14px">Leyendo versiones de ${esc(libRepo)}…</div>`;send({type:"lib_files",repo:libRepo});});
+}
+const FIT_CLS={gpu:"ok",mixto:"ld",cpu:"ld",grande:"bad"};
+function renderLibFiles(m){
+  if(m.repo!==libRepo)return; libFiles=m;
+  const head=`<div style="padding:8px 10px;border-bottom:1px solid var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="color:var(--txt);word-break:break-all">${esc(m.repo)}</b>${m.params?`<span class="cap">${esc(m.params)}</span>`:""}${m.arch?`<span class="cap">${esc(m.arch)}</span>`:""}${capBadges(m)}${m.ctx?`<span class="cap">ctx ${Math.round(m.ctx/1024)}K</span>`:""}</div>`;
+  const row=(x,kind)=>{const st=x.local==="descargado"?`<span class="badge ok">DESCARGADO</span>`:`<button class="btn${kind==="m"?" pri":""}" data-k="${kind}" data-i="${esc(x.key||x.path)}">${x.local==="parcial"?"REANUDAR":"DESCARGAR"}</button>`;
+    return `<div class="frow2"><span title="${esc((x.files||[x.path]).join("\n"))}">${esc(x.name)}${x.parts>1?` <span class="z">(${x.parts} partes)</span>`:""}</span><span class="q">${esc(x.quant||"")}</span><span class="z">${esc(x.size_h)}</span>${kind==="m"?`<span class="badge ${FIT_CLS[x.fit]||""}" style="justify-self:start" title="${esc(x.fit_txt)}">${esc(x.fit_txt)}</span>`:`<span class="hint">proyector de visión</span>`}${st}</div>`;};
+  $("lFiles").innerHTML=head+(m.models.length?m.models.map(x=>row(x,"m")).join(""):`<div class="hint" style="padding:12px">Este repositorio no tiene modelos .gguf.</div>`)
+    +(m.mmproj.length?`<div class="hint" style="padding:8px 10px">Proyector de visión (mmproj): se descarga solo con el modelo; ULTRON lo detecta en la misma carpeta:</div>`+m.mmproj.map(x=>row(x,"p")).join(""):"");
+  $("lFiles").querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{
+    const x=b.dataset.k==="m"?m.models.find(y=>y.key===b.dataset.i):m.mmproj.find(y=>y.path===b.dataset.i);if(!x)return;
+    if(x.fit==="grande"&&!confirm(`${x.name} (${x.size_h}) es demasiado grande para este equipo y probablemente no cargará. ¿Descargarlo igualmente?`))return;
+    const files=x.files||[x.path], sizes=x.files?null:[x.size];
+    send({type:"lib_download",repo:m.repo,files,sizes:sizes||files.map(()=>Math.round(x.size/files.length))});
+    // modelo con visión: baja también su proyector (mmproj) a la misma carpeta, si aún no lo tiene
+    let extra="";
+    if(b.dataset.k==="m"&&m.mmproj.length&&!m.mmproj.some(p=>p.local==="descargado")){const p=m.mmproj[0];
+      send({type:"lib_download",repo:m.repo,files:[p.path],sizes:[p.size]});p.local="parcial";extra=` + su proyector de visión ${p.name} (${p.size_h})`;}
+    b.disabled=true;b.textContent="EN COLA…";$("lInfo").style.color="";$("lInfo").textContent=`Descargando en ${m.folder}${extra}`;});
+}
+function fmtEta(s){if(s==null)return"";return s>=3600?`${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min`:s>=60?`${Math.round(s/60)} min`:`${s} s`;}
+function renderLibDownloads(items){
+  $("lDl").innerHTML=items.length?`<div class="hint" style="margin-bottom:4px">DESCARGAS</div>`+items.map(d=>{
+    const st={descargando:`${d.pct}% · ${esc(d.speed||"")}${d.eta!=null?" · faltan "+fmtEta(d.eta):""}`,listo:"✔ listo: ya aparece en MOTOR LLAMA.CPP",cancelado:"cancelado (se puede reanudar)",error:"⚠ "+esc(d.error||"error")}[d.status]||d.status;
+    const btn=d.status==="descargando"?`<button class="btn warn" data-c="${esc(d.id)}">CANCELAR</button>`
+      :d.status==="listo"?"":`<span style="display:flex;gap:4px"><button class="btn" data-r="${esc(d.id)}">REANUDAR</button><button class="btn warn" data-x="${esc(d.id)}" title="Quitar y borrar lo descargado a medias">✕</button></span>`;
+    return `<div class="dl"><span title="${esc(d.folder)}">${esc(d.name)}<br><span class="hint">${st}</span></span><div class="dlbar"><i style="width:${Math.min(100,d.pct||0)}%"></i></div>${btn}</div>`;}).join(""):"";
+  $("lDl").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>send({type:"lib_cancel",id:b.dataset.c}));
+  $("lDl").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>send({type:"lib_discard",id:b.dataset.x}));
+  $("lDl").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{const d=items.find(y=>y.id===b.dataset.r);if(d)send({type:"lib_download",repo:d.repo,files:d.files,sizes:d.sizes});});
+  const fresh=items.filter(d=>d.status==="listo"&&!libDone.has(d.id));fresh.forEach(d=>libDone.add(d.id));
+  if(fresh.length&&libRepo) send({type:"lib_files",repo:libRepo});
+}
+
+const STATUS_TXT={stopped:"DETENIDO",loading:"CARGANDO",ready:"EN LÍNEA",error:"ERROR",external:"PUERTO OCUPADO"};
+function renderLlm(m){
+  llm=m; const c=m.settings, hw=m.hardware||{};
+  // hardware
+  const g=hw.primary;
+  $("hwChips").innerHTML=[
+    g?`GPU <b>${esc(g.name)}</b> · ${g.vram_gb} GB`:`GPU <b>no detectada</b>`,
+    hw.cpu?`CPU <b>${esc(hw.cpu.name)}</b> · ${hw.cpu.cores}n/${hw.cpu.threads}h`:"",
+    hw.ram_gb?`RAM <b>${hw.ram_gb} GB</b>`:"",
+    `Backend recomendado <b>${(m.recommended||"").toUpperCase()}</b>`,
+  ].filter(Boolean).map(x=>`<span class="chip">${x}</span>`).join("");
+  // compilaciones
+  const autoLbl=m.plan&&!c.server_path?` (${m.plan.backend.toUpperCase()} · ${esc(m.plan.reason)})`:"";
+  $("fBuild").innerHTML=`<option value="">Automática${autoLbl}</option>`+(m.builds||[]).map(b=>`<option value="${esc(b.path)}" title="${esc(b.path)}">${esc(b.label)} · ${esc(b.path)}</option>`).join("")
+    +(c.server_path&&!(m.builds||[]).some(b=>b.path===c.server_path)?`<option value="${esc(c.server_path)}">${esc(c.server_path)}</option>`:"");
+  $("fBuild").value=c.server_path||"";
+  if(document.activeElement!==$("fDir")) $("fDir").value=c.models_dir||"";
+  $("fDevice").value=c.device; $("fFallback").checked=c.cpu_fallback;
+  $("fCtx").value=c.ctx_size; $("fNgl").value=c.gpu_layers; $("fThr").value=c.threads; $("fFa").value=c.flash_attn;
+  $("fKv").value=c.kv_cache||"q8_0"; $("fCtxAuto").checked=c.ctx_auto!==false;
+  $("fExtra").value=c.extra_args; $("fJinja").checked=c.jinja; $("fAuto").checked=c.autoload;
+  // modelos
+  if(m.models){
+    if(!selModel||!m.models.some(x=>x.path===selModel)) selModel=m.model||c.model||"";
+    $("mList").innerHTML=m.models.length?m.models.map(x=>{
+      const loaded=x.path===m.model, badge=x.missing?`<span class="badge bad">FALTAN ${x.missing} PARTES</span>`:loaded?`<span class="badge ${m.status==="ready"?"ok":"ld"}">${m.status==="ready"?"CARGADO":"CARGANDO"}</span>`:"<span></span>";
+      return `<div class="mrow${x.path===selModel?" sel":""}" data-p="${esc(x.path)}" title="${esc(x.rel)}"><span class="r"></span><span>${esc(x.name)}${x.parts>1?` <span class="z">(${x.parts} partes)</span>`:""}${x.draft?` <span class="z" title="${esc(x.note||"")}">(borrador: no funciona solo)</span>`:""}</span><span class="q">${esc(x.quant)}</span><span class="z">${x.size}</span>${badge}</div>`;}).join("")
+      :`<div class="hint" style="padding:16px">${m.error?esc(m.error)+" · ":""}${c.models_dir?"No hay modelos .gguf en esta carpeta.":"Elija la carpeta donde guarda sus modelos .gguf."}</div>`;
+    $("mList").querySelectorAll(".mrow").forEach(r=>r.onclick=()=>{selModel=r.dataset.p;$("mList").querySelectorAll(".mrow").forEach(x=>x.classList.toggle("sel",x===r));});
+    $("fMmproj").innerHTML=`<option value="">Automático: detecta el proyector de su modelo</option><option value="none">Sin visión</option>`+(m.mmproj||[]).map(x=>`<option value="${esc(x.path)}">${esc(x.name)} · ${x.size}</option>`).join("")
+      +(c.mmproj&&!(m.mmproj||[]).some(x=>x.path===c.mmproj)?`<option value="${esc(c.mmproj)}">${esc(c.mmproj)}</option>`:"");
+    $("fMmproj").value=c.mmproj||"";
+  }
+  // estado
+  $("llmPill").textContent=STATUS_TXT[m.status]||m.status.toUpperCase(); $("llmPill").className="pill "+m.status;
+  $("llmMsg").textContent=m.message||(m.alias?m.alias:"");
+  $("llmPlan").textContent=m.backend?`backend ${m.backend.toUpperCase()}${m.ctx_active?` · contexto ${Math.round(m.ctx_active/1024)}K${m.ctx_max>m.ctx_active?` (hasta ${Math.round(m.ctx_max/1024)}K)`:""}`:""}${m.mmproj_used?" · 👁 visión: "+m.mmproj_used.split(/[\\/]/).pop():" · sin visión"} · ${m.endpoint}`:(m.plan?`se usará ${m.plan.backend.toUpperCase()} · ngl ${m.plan.ngl}`:"");
+  $("llmProg").classList.toggle("on",m.status==="loading");
+  if(m.logs){$("llmLog").textContent=m.logs.join("\n");$("llmLog").scrollTop=1e9;}
+  $("bUnload").disabled=!m.model; $("bLoad").disabled=m.status==="loading";
+  $("cfgNote").textContent=m.server_ok?"":"⚠ No se encontró llama-server.exe";
+  if(m.status==="ready") $("engModel").textContent=`${m.alias} · ${m.backend.toUpperCase()}${m.mmproj_used?" · 👁":""}`;
+}
+function llmForm(){if(!llm)return{models_dir:$("fDir").value.trim()};return{server_path:$("fBuild").value,device:$("fDevice").value,cpu_fallback:$("fFallback").checked,models_dir:$("fDir").value.trim(),
+  ctx_size:+$("fCtx").value||0,gpu_layers:+$("fNgl").value||0,threads:+$("fThr").value||0,flash_attn:$("fFa").value,kv_cache:$("fKv").value,ctx_auto:$("fCtxAuto").checked,
+  mmproj:$("fMmproj").value,extra_args:$("fExtra").value,jinja:$("fJinja").checked,autoload:$("fAuto").checked};}
+document.querySelectorAll("[data-browse]").forEach(b=>b.onclick=()=>{if(llm)send({type:"llm_set",settings:llmForm()});send({type:"llm_browse",what:b.dataset.browse});$("cfgNote").textContent="Abriendo el selector de Windows…";});
+$("bScan").onclick=()=>send({type:"llm_set",settings:{models_dir:$("fDir").value.trim()}});
+$("fDir").addEventListener("keydown",e=>{if(e.key==="Enter")send({type:"llm_set",settings:{models_dir:$("fDir").value.trim()}});});
+$("bSave").onclick=()=>{if(!llm)return;send({type:"llm_set",settings:llmForm()});sys("CONFIGURACIÓN DEL MOTOR GUARDADA");};
+$("bLoad").onclick=()=>{if(!llm)return;if(!selModel){$("cfgNote").textContent="Seleccione un modelo de la lista.";return;}
+  send({type:"llm_load",model:selModel,settings:llmForm()});sys("MOTOR ← "+selModel.split(/[\\/]/).pop());};
+$("bUnload").onclick=()=>send({type:"llm_unload"});
+
+function renderVoice(m){
+  const v=m.settings;
+  $("vVoice").innerHTML=m.voices.map(([id,l])=>`<option value="${id}">${esc(l)} · ${id}</option>`).join("");
+  $("vFx").innerHTML=m.effects.map(([id,l])=>`<option value="${id}">${esc(l)}</option>`).join("");
+  $("vVoice").value=v.edge_voice; $("vFx").value=v.effect; $("vInt").value=v.intensity; $("vPitch").value=v.pitch; $("vRate").value=v.rate; syncV();
+  $("vSpk").checked=!!v.speaker_id; $("vSpk").disabled=!m.speakers_available; $("vJoin").checked=!!v.join_talk; $("vJoin").disabled=!m.speakers_available; $("vThr").value=v.speaker_threshold||55; syncV();
+  const ppl=m.people||[];
+  $("vPeople").innerHTML=!m.speakers_available?"El reconocimiento de voces no está disponible en esta instalación.":
+    (ppl.length?"<b>VOCES CONOCIDAS:</b> "+ppl.map(p=>`<span style="margin-right:12px">${p.owner?"👑 Señor":esc(p.name)} <small>(${p.samples} muestras)</small> <button class="btn" data-forget="${esc(p.name)}">BORRAR</button></span>`).join(""):
+     "Aún no conoce ninguna voz.");
+  $("vPeople").querySelectorAll("[data-forget]").forEach(b=>b.onclick=()=>askConfirm("Borrar la voz de "+b.dataset.forget,"olvidará su huella de voz y volverá a preguntarle quién es",ok=>{if(ok)send({type:"voice_forget",name:b.dataset.forget});}));
+  $("vHint").textContent=m.backend_tts?"La voz se genera en el núcleo con Edge-TTS (necesita internet) y efectos DSP en tiempo real.":
+    "La voz del núcleo no está disponible (falta edge-tts, miniaudio o sounddevice): se usará la voz latina del sistema, sin efectos.";
+}
+// Selector de voz de la barra superior
+function renderVoiceSel(m){
+  if(!m.presets)return;
+  $("voiceSel").innerHTML=m.presets.map(([id,l])=>`<option value="${id}">VOZ: ${esc(l)}</option>`).join("")
+    +(m.preset==="personalizada"?`<option value="personalizada" disabled>VOZ: Personalizada (⚙)</option>`:"");
+  $("voiceSel").value=m.preset;
+}
+$("voiceSel").onchange=e=>{
+  if(!online){addLine("err","✖ Núcleo desconectado: no se puede cambiar la voz.");return;}
+  send({type:"voice_preset",id:e.target.value}); sys("VOZ → "+e.target.selectedOptions[0].text.replace("VOZ: ",""));
+};
+function syncV(){$("vThrV").textContent=$("vThr").value;$("vIntV").textContent=$("vInt").value+"%";$("vPitchV").textContent=$("vPitch").value;$("vRateV").textContent=$("vRate").value;}
+["vInt","vPitch","vRate","vThr"].forEach(id=>$(id).oninput=syncV);
+function voiceForm(){return{edge_voice:$("vVoice").value,effect:$("vFx").value,intensity:+$("vInt").value,pitch:+$("vPitch").value,rate:+$("vRate").value,speaker_id:$("vSpk").checked,join_talk:$("vJoin").checked,speaker_threshold:+$("vThr").value};}
+$("gSave").onclick=()=>{send({type:"general_set",settings:{work_dir:$("gDir").value.trim(),allow_synced:$("gSync").checked,wake_on_start:$("gWake").checked,reasoning:$("gThink").value}});sys("CONFIGURACIÓN GENERAL GUARDADA");};
+$("gBrowse").onclick=()=>send({type:"general_browse"});
+$("vSave").onclick=()=>{send({type:"voice_set",settings:voiceForm()});sys("CONFIGURACIÓN DE VOZ GUARDADA");};
+$("vTest").onclick=()=>{send({type:"voice_set",settings:voiceForm()});send({type:"voice_test"});};
+
+/* =====================================================================
+   RELOJ Y ARRANQUE
+   ===================================================================== */
+// Reloj con el formato de hora configurado en Windows (lo envía el núcleo); sin núcleo, el del sistema
+let timeFmt=null;
+function fmtTime(d){
+  if(!timeFmt) return d.toLocaleTimeString();
+  return timeFmt.time.replace(/(H+|h+|m+|s+|t+)/g,tok=>{
+    const c=tok[0],n=tok.length,p=v=>n>1?String(v).padStart(2,"0"):String(v);
+    if(c==="H")return p(d.getHours()); if(c==="h")return p(d.getHours()%12||12);
+    if(c==="m")return p(d.getMinutes()); if(c==="s")return p(d.getSeconds());
+    const sym=d.getHours()<12?timeFmt.am:timeFmt.pm; return n>1?sym:sym.slice(0,1);
+  });
+}
+setInterval(()=>{$("clock").textContent=fmtTime(new Date());},250);
+function boot(){
+  sys("HUD ULTRON V"+VERSION+" · conectando con el núcleo en "+WS_URL+" …");
+}
+boot();
+showCode();
+resize();
+requestAnimationFrame(frame);
+connect();
+</script>
+</body>
+</html>

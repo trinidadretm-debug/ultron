@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+build/
+build_*.log
+.pytest_cache/
+*.log
+build_log.txt
+.claude/
+# Grabaciones y muestras de voz: privadas
+muestras/

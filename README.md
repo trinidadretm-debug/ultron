@@ -1,0 +1,119 @@
+# U.L.T.R.O.N. V1.0.50 — Asistente mayordomo de IA para Windows 11
+
+App nativa de escritorio (ventana WebView2 a pantalla completa) con interfaz Cyber-HUD holográfica, enrutador neuronal en cascada y herramientas reales de Windows. La misma interfaz también se puede abrir en el navegador.
+
+## Instalador
+
+`build\Ultron-Setup-1.0.50.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
+la app nativa, el motor para **CPU** (ik_llama.cpp, cualquier PC) y, opcionalmente, los motores **CUDA** (llama.cpp oficial, principal, e ik_llama.cpp, respaldo) para GPUs NVIDIA de GTX 10 a RTX 50,
+con las bibliotecas CUDA 12 incluidas (no hace falta instalar el CUDA Toolkit, solo el driver). Crea accesos directos en el escritorio y en el menú Inicio, y un desinstalador.
+Los ajustes, la memoria y los registros se guardan en `%LOCALAPPDATA%\Ultron`.
+
+El instalador tiene la ventana completamente oscura (negro y naranja, con el logo de Ultron).
+Para recompilarlo: `.venv\Scripts\python installer\build_installer.py` (necesita Inno Setup 7 y las compilaciones `build-cuda-all` y `build-cpu` de ik_llama.cpp y el llama.cpp oficial con CUDA 12, cuya carpeta se indica con `LLAMA_CPP_ROOT`).
+El logo, el icono y los banners se generan con `installer\make_assets.py`.
+
+## Pruebas
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+261 pruebas: protocolo de seguridad, herramientas reales de Windows, memoria, ajustes, escaneo de modelos, plan por hardware,
+voz en streaming, cerebro contra un motor simulado (desbordes de contexto, modelos sin visión, llamadas escritas como texto) y seguridad del enlace local.
+
+## Arranque desde el código
+
+```powershell
+.\Ultron.bat              # la primera vez crea .venv (Python 3.12) e instala todo
+```
+
+| Comando | Qué hace |
+|---|---|
+| `python -m utron_core` | App nativa en ventana maximizada (se puede minimizar; **F11** = pantalla completa) |
+| `python -m utron_core --fullscreen` | App nativa directamente a pantalla completa |
+| `python -m utron_core --browser` | Abre la interfaz en el navegador predeterminado |
+| `python -m utron_core --headless` | Solo el núcleo en `http://127.0.0.1:47800` |
+
+En la barra superior, el botón **Abrir en navegador** (a la izquierda de **VOZ CONTINUA**) abre la misma interfaz en el navegador. Las dos ventanas comparten el mismo núcleo en tiempo real.
+
+Todo lo que muestra el HUD es real: telemetría, motor, voz, código que escribe el agente, comandos y su salida, y el registro del motor. Sin núcleo, el HUD indica «DESCONECTADO» y no inventa datos.
+
+## Motor llama.cpp integrado (⚙ Configuración)
+
+ULTRON arranca y detiene `llama-server.exe`. No hace falta lanzarlo a mano. Con GPU NVIDIA usa el **llama.cpp oficial**; si no puede cargar un modelo o se cae dos veces seguidas, pasa solo a **ik_llama.cpp**.
+
+1. Pulse **⚙** en la barra superior → pestaña **MOTOR LLAMA.CPP**.
+2. **Carpeta de modelos** → EXAMINAR (abre el selector de carpetas de Windows) o escriba la ruta y pulse ESCANEAR.
+3. Elija un modelo de la lista (aparecen su cuantización y tamaño, y se avisa si a un GGUF dividido le faltan partes) → **CARGAR MODELO**.
+4. La barra de estado muestra el log en vivo. Cuando el modelo está **EN LÍNEA**, el enrutador lo usa solo.
+
+**Funciona con cualquier GPU o con CPU:** ULTRON detecta el hardware y elige la compilación adecuada del mismo árbol de ik_llama.cpp:
+NVIDIA → `build-cuda` (añade las DLL de CUDA al PATH) · AMD / Intel → `build-vulkan` · sin GPU → `build-cpu` con `-ngl 0` y un hilo por núcleo físico.
+Si la carga en GPU falla (por ejemplo, por falta de VRAM), reintenta en CPU automáticamente. En «Compilación» y «Dispositivo» puede forzar la opción que quiera.
+
+Otros parámetros: contexto, capas en GPU, hilos, flash-attention, `--jinja`, proyector `mmproj` para visión, argumentos extra y carga automática del último modelo al iniciar.
+El servidor se ata a un Job Object de Windows: si ULTRON se cierra, el modelo se descarga y la VRAM queda libre.
+Por voz o texto: «¿qué modelos tengo?», «carga el Qwen 9B», «descarga el modelo».
+
+## Voz (⚙ → VOZ)
+
+Voz neuronal en **español latino** (Jorge · México por defecto; también Alonso, Gonzalo, Tomás, Lorenzo, Alex, Sebastián y Dalia) con efecto de **IA robótica**:
+una sub-voz grave en capa, modulación en anillo, resonancia metálica, coro y eco de sala. Se ajustan la intensidad, el tono y la velocidad, y hay un botón PROBAR VOZ.
+Edge-TTS necesita internet. Para una voz 100 % local, instale `piper-tts` y defina `UTRON_TTS=piper`.
+
+## Motores neuronales (cascada automática)
+
+1. **llama.cpp** (respaldo: ik_llama.cpp): `llama-server -m modelo-IQ4_KS.gguf --jinja --flash-attn -ngl 99 --port 8080`
+2. **LM Studio**: servidor local en `:1234`, útil para modelos de visión (Qwen2.5-VL)
+3. **Ollama**: `:11434`
+4. **Cloud**: OpenRouter / Anthropic / OpenAI / Gemini, según la clave que ponga en `.env`
+
+Para cambiar de motor: el selector de la barra superior, o por voz/texto («usa ollama», «cambia a LM Studio», «modo auto»).
+Copie `.env.example` como `.env` para cambiar URLs, modelos, claves y voz.
+
+> Use un modelo con *tool calling* (Qwen3, Qwen2.5-Coder, Llama 3.1+, etc.) y, en llama.cpp, el flag `--jinja`. Si el motor no admite herramientas, ULTRON sigue conversando sin ellas.
+
+## Estructura
+
+```
+utron_hud.html            Interfaz Cyber-HUD (canvas holográfico, estados RGB, terminal, código LIVE)
+utron_core/
+  __main__.py             Lanzador: ventana nativa / navegador / headless
+  server.py               FastAPI + WebSocket (/ws), telemetría cada segundo
+  config.py               Configuración y cascada de motores
+  core/brain.py           Enrutador neuronal + bucle agéntico con streaming y function calling
+  core/persona.py         Personalidad del mayordomo
+  core/safety.py          Detección de comandos destructivos y procesos críticos
+  core/events.py          Bus HUD ↔ núcleo (estados, código, confirmaciones)
+  tools/pc_control.py     Ratón, teclado, ventanas, programas, procesos, telemetría CPU/RAM/GPU
+  tools/terminal.py       PowerShell / CMD con stdout y stderr
+  tools/vision.py         Capturas de pantalla con mss → modelo multimodal
+  tools/coder_agent.py    Leer, escribir y editar archivos, buscar, ejecutar pruebas (en vivo en el HUD)
+  tools/web_search.py     DuckDuckGo / Tavily / Brave + extracción limpia de páginas
+  tools/voice.py          Palabra clave «Ultron», faster-whisper, Edge-TTS / Piper
+  tools/memory.py         Memoria persistente SQLite + FTS5
+```
+
+## Terminales de Windows
+
+- **`run_command`**: PowerShell, PowerShell 7 o CMD, con la salida en vivo en el panel de código (hasta 10 min por comando: pip, npm, winget, compilaciones). Con `admin` se ejecuta como administrador y aparece el aviso UAC de Windows.
+- **`open_terminal`**: abre una terminal visible (Windows Terminal, PowerShell o CMD) en la carpeta que quiera, opcionalmente con un comando a la vista (servidores, procesos largos).
+- **Permisos**: abrir una terminal vacía no pregunta. Sí piden su autorización los comandos destructivos, todo lo que se ejecute como administrador y cualquier comando lanzado en una terminal visible.
+- El aviso de permiso lo dice solo la voz de Ultron. La voz de Windows queda como respaldo, por si la de Ultron no está disponible.
+
+## Rendimiento
+
+- Matriz holográfica a 60 FPS: 2–4 ms por fotograma (destellos pre-renderizados, filamentos agrupados, sin `shadowBlur`).
+- Respuesta del modelo: el prompt del sistema es estable y se usa `cache_prompt`, así que la primera respuesta tarda unos 3 s y las siguientes empiezan en 1 s.
+- Voz en streaming: empieza a hablar en la primera frase, mientras el modelo sigue generando. Una orden nueva la interrumpe.
+- El contexto se gestiona solo: presupuesto según el tamaño de contexto, salidas largas recortadas y reintento automático si se desborda.
+
+## Protocolo de seguridad
+
+Las acciones destructivas pasan la matriz al estado **ALERTA** (rojo) y abren un diálogo de confirmación. Si no responde en 120 s, la acción se cancela. Cuentan como destructivas: borrar archivos, tocar el registro, cerrar procesos o servicios, apagar el equipo, trabajar con discos o permisos, sobrescribir archivos, usar git de forma irreversible o borrar bases de datos.
+Es una red de seguridad basada en patrones, no un sandbox: ULTRON trabaja con los permisos de su usuario.
+
+## Protocolo WebSocket (para ampliar la interfaz)
+
+HUD → núcleo: `user`, `confirm_reply`, `set_engine`, `reset`, `set_tts`, `open_browser`, `voice_loop`, `listen_once`
+Núcleo → HUD: `state`, `telemetry`, `engine`, `chat_start/delta/end`, `chat`, `action`, `code`, `confirm`, `audio_level`, `transcript`, `memory`, `error`

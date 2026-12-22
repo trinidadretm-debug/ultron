@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#02060a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ultron">
+<link rel="manifest" href="/m/manifest.json">
+<link rel="icon" href="/m/icon-192.png">
+<link rel="apple-touch-icon" href="/m/icon-192.png">
+<title>U.L.T.R.O.N. · móvil</title>
+<style>
+:root{--bg:#02060a;--panel:#061018;--line:rgba(0,229,255,.18);--acc:#00e5ff;--acc-rgb:0,229,255;--txt:#d8f6ff;--dim:#6f9aa8;
+  --ok:#00FF88;--bad:#FF2A55;--warn:#FFB800;--disp:"Orbitron","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body{--st:0,240,255;--spd:40s}
+header{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;min-height:116px;padding:10px 14px;
+  border-bottom:1px solid rgba(var(--st),.35);background:radial-gradient(ellipse 60% 140% at 30% 50%,rgba(var(--st),.16),transparent 70%),
+  linear-gradient(180deg,#071722,#02060a);transition:border-color .8s}
+/* emblema: círculo y estrella de seis puntas que cambian de color según el estado (como el núcleo del HUD) */
+#emb{position:absolute;left:6px;top:50%;width:108px;height:108px;transform:translateY(-50%);pointer-events:none;
+  color:rgb(var(--st));filter:drop-shadow(0 0 10px rgba(var(--st),.55));transition:color .8s,filter .8s}
+#emb .spin{transform-origin:0 0;animation:spin var(--spd) linear infinite}
+#emb .rev{transform-origin:0 0;animation:spin calc(var(--spd) * 1.6) linear infinite reverse}
+#emb .core{animation:beat 2.4s ease-in-out infinite;transform-origin:0 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes beat{50%{transform:scale(1.18);opacity:.75}}
+header .t{position:relative;flex:1;min-width:0;padding-left:64px}
+header .t b{font-family:var(--disp);letter-spacing:2px;font-size:14.5px;color:#fff;display:block;white-space:nowrap;
+  text-shadow:0 0 6px rgb(var(--st)),0 0 16px rgba(var(--st),.8),0 1px 2px #000;transition:text-shadow .8s}
+header .t{flex:0 0 auto}
+/* motor y modelo: debajo del estado, completos y fuera del emblema */
+header .side{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+header .side .row{display:flex;align-items:center;gap:8px}
+#eng{color:#bfe9f5;font-size:11px;line-height:1.35;text-align:right;text-shadow:0 1px 3px #000;max-width:100%}
+#eng span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#eng .mdl{color:#fff;font-weight:600;letter-spacing:.3px}
+header .pill,header .ib{position:relative}
+.pill{font-size:10px;letter-spacing:1.5px;padding:4px 8px;border:1px solid var(--line);color:var(--dim);border-radius:10px;white-space:nowrap}
+.pill{color:rgb(var(--st));border-color:rgba(var(--st),.7);background:rgba(2,6,10,.55);transition:color .8s,border-color .8s}
+.ib{background:none;border:1px solid var(--line);color:var(--acc);border-radius:10px;width:38px;height:34px;font-size:16px}
+.ib.on{background:rgba(var(--acc-rgb),.15)}
+#log{flex:1;overflow-y:auto;padding:12px 12px 4px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.msg{max-width:88%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.me{align-self:flex-end;background:rgba(var(--acc-rgb),.16);border:1px solid rgba(var(--acc-rgb),.35);border-bottom-right-radius:4px}
+.ai{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.ai code,.ai pre{font-family:Consolas,monospace;font-size:12.5px;background:#00111a;border-radius:6px}
+.ai pre{padding:8px;overflow-x:auto;white-space:pre}
+.act{align-self:stretch;font-size:11.5px;color:var(--dim);padding:2px 6px;border-left:2px solid rgba(var(--acc-rgb),.35);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.err{align-self:stretch;color:var(--bad);font-size:13px}
+.msg img{max-width:100%;border-radius:8px;display:block;margin-top:6px}
+#think{display:none;align-self:flex-start;color:var(--warn);font-size:12px;padding:2px 6px}
+#think.on{display:block;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+#bar{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#030b11}
+#txt{flex:1;resize:none;max-height:120px;min-height:42px;background:var(--panel);border:1px solid var(--line);color:var(--txt);
+  border-radius:20px;padding:10px 14px;font:inherit;outline:none}
+#txt:focus{border-color:var(--acc)}
+.rb{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--acc);font-size:19px}
+#send{background:var(--acc);color:#02060a;border:0;font-weight:700}
+#mic.rec{background:var(--bad);color:#fff;border-color:var(--bad);animation:pulse 1s infinite}
+#stop{display:none;color:var(--bad);border-color:var(--bad)}
+#stop.on{display:block}
+#att{display:none;gap:6px;padding:6px 12px 0;flex-wrap:wrap}
+#att.on{display:flex}
+#att span{position:relative}#att img{height:56px;border-radius:6px;border:1px solid var(--line)}
+#att b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;text-align:center;line-height:18px}
+#conf{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;z-index:9}
+#conf.on{display:flex}
+#conf .box{background:#071722;border-top:2px solid var(--warn);width:100%;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#conf pre{white-space:pre-wrap;word-break:break-all;background:#00111a;padding:10px;border-radius:8px;font-size:12px;max-height:40vh;overflow:auto}
+#conf .row{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;font-weight:600}
+.btn.pri{background:var(--acc);color:#02060a;border:0}.btn.warn{color:var(--bad);border-color:var(--bad)}
+/* vinculación */
+#pair{flex:1;display:none;flex-direction:column;justify-content:center;padding:28px;gap:14px}
+#pair.on{display:flex}
+#pair h2{font-family:var(--disp);letter-spacing:3px;color:var(--acc);margin:0;font-size:18px}
+#pair input{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:13px;font:inherit;font-size:17px}
+#pin{letter-spacing:10px;text-align:center;font-size:26px!important}
+.hint{color:var(--dim);font-size:13px}
+#inst{display:none}
+#hfBar{display:none;align-items:center;gap:10px;padding:8px 14px;background:rgba(var(--acc-rgb),.08);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--acc)}
+#hfBar.on{display:flex}#hfBar i{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:0 0 auto}
+#hfBar.rec i{background:var(--bad);box-shadow:0 0 10px var(--bad);animation:pulse .8s infinite}
+#hfBar.wait i{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <svg id="emb" viewBox="-52 -52 104 104" aria-hidden="true" shape-rendering="geometricPrecision">
+    <defs>
+      <filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.8"/></filter>
+      <radialGradient id="coreG"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="currentColor"/>
+        <stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+      <g id="ring" fill="none"><circle r="49.5" stroke-width=".5"/><circle r="44"/><circle r="40.6" stroke-width=".45" stroke-dasharray="1 2.2"/>
+        <g stroke-width=".7"><line x1="0.00" y1="-44.00" x2="0.00" y2="-47.50"/><line x1="7.64" y1="-43.33" x2="7.99" y2="-45.30"/><line x1="15.05" y1="-41.35" x2="15.73" y2="-43.23"/><line x1="22.00" y1="-38.11" x2="23.75" y2="-41.14"/><line x1="28.28" y1="-33.71" x2="29.57" y2="-35.24"/><line x1="33.71" y1="-28.28" x2="35.24" y2="-29.57"/><line x1="38.11" y1="-22.00" x2="41.14" y2="-23.75"/><line x1="41.35" y1="-15.05" x2="43.23" y2="-15.73"/><line x1="43.33" y1="-7.64" x2="45.30" y2="-7.99"/><line x1="44.00" y1="-0.00" x2="47.50" y2="-0.00"/><line x1="43.33" y1="7.64" x2="45.30" y2="7.99"/><line x1="41.35" y1="15.05" x2="43.23" y2="15.73"/><line x1="38.11" y1="22.00" x2="41.14" y2="23.75"/><line x1="33.71" y1="28.28" x2="35.24" y2="29.57"/><line x1="28.28" y1="33.71" x2="29.57" y2="35.24"/><line x1="22.00" y1="38.11" x2="23.75" y2="41.14"/><line x1="15.05" y1="41.35" x2="15.73" y2="43.23"/><line x1="7.64" y1="43.33" x2="7.99" y2="45.30"/><line x1="0.00" y1="44.00" x2="0.00" y2="47.50"/><line x1="-7.64" y1="43.33" x2="-7.99" y2="45.30"/><line x1="-15.05" y1="41.35" x2="-15.73" y2="43.23"/><line x1="-22.00" y1="38.11" x2="-23.75" y2="41.14"/><line x1="-28.28" y1="33.71" x2="-29.57" y2="35.24"/><line x1="-33.71" y1="28.28" x2="-35.24" y2="29.57"/><line x1="-38.11" y1="22.00" x2="-41.14" y2="23.75"/><line x1="-41.35" y1="15.05" x2="-43.23" y2="15.73"/><line x1="-43.33" y1="7.64" x2="-45.30" y2="7.99"/><line x1="-44.00" y1="0.00" x2="-47.50" y2="0.00"/><line x1="-43.33" y1="-7.64" x2="-45.30" y2="-7.99"/><line x1="-41.35" y1="-15.05" x2="-43.23" y2="-15.73"/><line x1="-38.11" y1="-22.00" x2="-41.14" y2="-23.75"/><line x1="-33.71" y1="-28.28" x2="-35.24" y2="-29.57"/><line x1="-28.28" y1="-33.71" x2="-29.57" y2="-35.24"/><line x1="-22.00" y1="-38.11" x2="-23.75" y2="-41.14"/><line x1="-15.05" y1="-41.35" x2="-15.73" y2="-43.23"/><line x1="-7.64" y1="-43.33" x2="-7.99" y2="-45.30"/></g></g>
+      <g id="star" fill="none" stroke-linejoin="round"><polygon points="0.00,-38.00 32.91,19.00 -32.91,19.00"/><polygon points="32.91,-19.00 0.00,38.00 -32.91,-19.00"/>
+        <circle r="19" stroke-width=".7"/><polygon points="9.50,-16.45 19.00,-0.00 9.50,16.45 -9.50,16.45 -19.00,0.00 -9.50,-16.45" stroke-width=".6"/><g stroke-width=".45"><line x1="0.00" y1="-7.00" x2="0.00" y2="-19.00"/><line x1="6.06" y1="-3.50" x2="16.45" y2="-9.50"/><line x1="6.06" y1="3.50" x2="16.45" y2="9.50"/><line x1="0.00" y1="7.00" x2="0.00" y2="19.00"/><line x1="-6.06" y1="3.50" x2="-16.45" y2="9.50"/><line x1="-6.06" y1="-3.50" x2="-16.45" y2="-9.50"/></g></g>
+      <g id="nodes"><circle cx="0.00" cy="-38.00" r="1.6"/><circle cx="32.91" cy="-19.00" r="1.6"/><circle cx="32.91" cy="19.00" r="1.6"/><circle cx="0.00" cy="38.00" r="1.6"/><circle cx="-32.91" cy="19.00" r="1.6"/><circle cx="-32.91" cy="-19.00" r="1.6"/></g>
+    </defs>
+    <g class="rev">
+      <use href="#ring" stroke="currentColor" stroke-width="2.6" filter="url(#halo)" opacity=".9"/>
+      <use href="#ring" stroke="currentColor" stroke-width="1.1"/>
+      <use href="#ring" stroke="#fff" stroke-width=".35" opacity=".85"/>
+    </g>
+    <g class="spin">
+      <use href="#star" stroke="currentColor" stroke-width="3" filter="url(#halo)" opacity=".95"/>
+      <use href="#star" stroke="currentColor" stroke-width="1.3"/>
+      <use href="#star" stroke="#fff" stroke-width=".45" opacity=".9"/>
+      <use href="#nodes" fill="currentColor" filter="url(#halo)"/><use href="#nodes" fill="#fff" transform="scale(1)" opacity=".95"/>
+    </g>
+    <g class="core"><circle r="13" fill="url(#coreG)" opacity=".55"/>
+      <circle r="5.6" fill="#02060a" stroke="currentColor" stroke-width="1.4"/><circle r="5.6" fill="none" stroke="#fff" stroke-width=".4"/>
+      <circle r="2" fill="#fff"/></g>
+  </svg>
+  <div class="t"><b>U.L.T.R.O.N.</b></div>
+  <div class="side">
+    <div class="row"><span class="pill" id="st">SIN ENLACE</span>
+      <button class="ib" id="inst" title="Instalar como app">⤓</button>
+      <button class="ib" id="hf" title="Manos libres: responde a «Ultron» con la pantalla encendida; apagada, con el botón de los auriculares o ▶">🎧</button>
+      <button class="ib" id="spk" title="Leer las respuestas en voz alta en el móvil">🔈</button></div>
+    <small id="eng">conectando…</small>
+  </div>
+</header>
+
+<section id="pair">
+  <h2>VINCULAR MÓVIL</h2>
+  <p class="hint">En el PC abra ULTRON → ⚙ → <b>MÓVIL</b> → <b>GENERAR PIN</b> y escriba aquí el número de 6 cifras. Solo hay que hacerlo una vez en este móvil.</p>
+  <input id="pin" inputmode="numeric" maxlength="6" placeholder="······" autocomplete="one-time-code">
+  <input id="dname" placeholder="Nombre de este móvil (p. ej. Note20)" maxlength="40">
+  <button class="btn pri" id="pairGo">VINCULAR</button>
+  <p class="hint" id="pairMsg"></p>
+</section>
+
+<div id="hfBar"><i></i><span id="hfTxt">Manos libres activo: diga «Ultron…». Con la pantalla apagada, pulse el botón de los auriculares o ▶ en la pantalla de bloqueo.</span></div>
+<audio id="keep" loop playsinline></audio><audio id="vout" playsinline></audio>
+<main id="log" hidden><div id="think">● pensando…</div></main>
+<div id="att"></div>
+<div id="bar" hidden>
+  <button class="rb" id="cam" title="Foto o imagen">📷</button>
+  <textarea id="txt" rows="1" placeholder="Escriba a Ultron…"></textarea>
+  <button class="rb" id="stop" title="Detener">⏹</button>
+  <button class="rb" id="mic" title="Mantener pulsado para hablar, o un toque para empezar y otro para enviar">🎤</button>
+  <button class="rb" id="send" title="Enviar">➤</button>
+</div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+
+<div id="conf"><div class="box">
+  <b style="color:var(--warn)">ULTRON PIDE PERMISO</b>
+  <p id="confWhy" class="hint"></p><pre id="confCmd"></pre>
+  <div class="row"><button class="btn warn" id="confNo">DENEGAR</button><button class="btn pri" id="confYes">PERMITIR</button></div>
+</div></div>
+
+<script>
+const PAIRED=__PAIRED__, $=id=>document.getElementById(id);
+const log=$("log"), think=$("think");
+let ws=null, stream=null, streamTxt="", images=[], speak=localStorage.getItem("ultron_speak")==="1", confId=null, busy=false;
+const STATES={idle:"EN ESPERA",thinking:"PENSANDO",coding:"PROGRAMANDO",executing:"EJECUTANDO",speaking:"HABLANDO",listening:"ESCUCHANDO",alert:"ALERTA"};
+// mismos colores y ritmo que el núcleo del HUD del PC
+const LOOK={idle:["0,240,255",40],listening:["0,255,136",26],thinking:["184,77,255",8],speaking:["255,184,0",20],
+  coding:["0,255,213",6],executing:["255,85,0",12],alert:["255,42,85",30],off:["255,42,85",60]};
+function look(s){const [c,sp]=LOOK[s]||LOOK.idle;document.body.style.setProperty("--st",c);document.body.style.setProperty("--spd",sp+"s");}
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("/m/sw.js",{scope:"/m"}).catch(()=>{});
+let deferred=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("inst").style.display="block";});
+$("inst").onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;$("inst").style.display="none";}};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent), standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function md(s){ // formato mínimo: bloques de código, `código` y **negrita**
+  return esc(s).replace(/```(\w*)\n?([\s\S]*?)```/g,(m,l,c)=>`<pre>${c}</pre>`).replace(/`([^`\n]+)`/g,"<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>");}
+function bottom(){requestAnimationFrame(()=>log.scrollTop=log.scrollHeight);}
+function add(cls,html){const d=document.createElement("div");d.className=cls;d.innerHTML=html;log.insertBefore(d,think);bottom();return d;}
+function say(t){if(hf){hfSay(t);return;}
+  if(!speak||!t||!("speechSynthesis" in window))return;
+  const u=new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g," código ").replace(/[*`#]/g,"").slice(0,1200));
+  u.lang="es-ES";const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u);}
+function setBusy(b){busy=b;$("stop").classList.toggle("on",b);think.classList.toggle("on",b&&!stream);}
+function setState(s){$("st").textContent=STATES[s]||String(s||"").toUpperCase();$("st").className="pill";look(s);setBusy(s&&s!=="idle"&&s!=="listening");}
+
+function connect(){
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  ws.onopen=()=>{$("st").textContent="EN LÍNEA";look("idle");};
+  ws.onclose=e=>{$("st").textContent="SIN ENLACE";look("off");setBusy(false);
+    if(e.code===1008){$("eng").textContent="acceso denegado: vuelva a vincular el móvil";return;}
+    setTimeout(connect,2500);};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch{return}
+    switch(m.type){
+      case "state": setState(m.state); break;
+      case "engine": $("eng").innerHTML=m.online?`<span>${esc(m.name||"")}</span><span class="mdl">${esc(m.model||"")}</span>`:"sin motor en línea"; break;
+      case "chat_history": log.querySelectorAll(".msg,.act,.err").forEach(x=>x.remove());
+        (m.items||[]).forEach(it=>add("msg "+(it.role==="user"?"me":"ai"),it.role==="user"?esc(it.content||it.text):md(it.content||it.text))); break;
+      case "transcript": add("msg me","🎤 "+esc(m.text)); break;
+      case "chat_start": stream=add("msg ai","");streamTxt="";think.classList.remove("on"); break;
+      case "chat_delta": if(!stream){stream=add("msg ai","");streamTxt="";} streamTxt+=m.text;stream.innerHTML=md(streamTxt);bottom(); break;
+      case "chat_end": {const t=streamTxt||m.text||"";if(stream)stream.innerHTML=md(t);else if(t)add("msg ai",md(t));stream=null;streamTxt="";say(t);break;}
+      case "chat": add("msg ai",md(m.text));say(m.text); break;
+      case "action": add("act","› "+esc(m.text)); break;
+      case "error": add("err","✖ "+esc(m.text)); break;
+      case "confirm": confId=m.id;$("confWhy").textContent=m.reason||"";$("confCmd").textContent=m.command||"";$("conf").classList.add("on");
+        if(navigator.vibrate)navigator.vibrate([120,60,120]); break;
+    }};
+}
+$("confYes").onclick=()=>{ws.send(JSON.stringify({type:"confirm_reply",id:confId,ok:true}));$("conf").classList.remove("on");};
+$("confNo").onclick=()=>{ws.send(JSON.stringify({type:"confirm_reply",id:confId,ok:false}));$("conf").classList.remove("on");};
+
+function send(){
+  const t=$("txt").value.trim();
+  if((!t&&!images.length)||!ws||ws.readyState!==1)return;
+  add("msg me",esc(t)+images.map(u=>`<img src="${u}">`).join(""));
+  ws.send(JSON.stringify({type:"user",text:t||"Mira esta imagen.",images:images.length?images:undefined}));
+  $("txt").value="";images=[];renderAtt();grow();setBusy(true);
+}
+$("send").onclick=send;
+$("txt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!/android|iphone|ipad/i.test(navigator.userAgent)){e.preventDefault();send();}});
+function grow(){const t=$("txt");t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px";}
+$("txt").addEventListener("input",grow);
+$("stop").onclick=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"stop"}));if("speechSynthesis" in window)speechSynthesis.cancel();};
+$("spk").onclick=()=>{speak=!speak;localStorage.setItem("ultron_speak",speak?"1":"0");$("spk").classList.toggle("on",speak);$("spk").textContent=speak?"🔊":"🔈";
+  if(!speak&&"speechSynthesis" in window)speechSynthesis.cancel();};
+$("spk").classList.toggle("on",speak);$("spk").textContent=speak?"🔊":"🔈";
+
+// fotos: se reducen a 1600 px (JPEG) antes de enviarlas
+$("cam").onclick=()=>$("file").click();
+$("file").onchange=async e=>{for(const f of [...e.target.files].slice(0,4-images.length)) images.push(await shrink(f));e.target.value="";renderAtt();};
+function shrink(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+  const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.85));};im.src=r.result;};r.readAsDataURL(f);});}
+function renderAtt(){$("att").innerHTML=images.map((u,i)=>`<span><img src="${u}"><b data-i="${i}">×</b></span>`).join("");
+  $("att").classList.toggle("on",images.length>0);$("att").querySelectorAll("b").forEach(b=>b.onclick=()=>{images.splice(+b.dataset.i,1);renderAtt();});}
+
+// voz: mantener pulsado 🎤 y soltar para enviar, o un toque para empezar y otro para enviar (se transcribe en el PC)
+let rec=null,chunks=[],recStart=0,recHold=false,recWait=false,recTap=false;
+function online(){if(ws&&ws.readyState===1)return true;
+  add("err","✖ Sin enlace con el PC: compruebe que ULTRON está abierto y Tailscale conectado.");return false;}
+async function sendVoice(blob,q=""){
+  const r=await fetch("/m/audio"+q,{method:"POST",body:blob,credentials:"same-origin"});
+  try{return await r.json();}catch{return{ok:false,error:"el PC respondió con el error "+r.status};}}
+async function recOn(e){e.preventDefault();
+  if(rec){recTap=false;recEnd();return;}               // segundo toque: enviar
+  if(recWait||!online())return;
+  recHold=true;recTap=false;recWait=true;recStart=Date.now();wakePause(true);
+  try{e.target.setPointerCapture(e.pointerId);}catch{}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(err){recWait=false;wakePause(false);add("err","✖ micrófono no disponible: "+esc(err.message||err)+". Revise el permiso de micrófono de la app.");return;}
+  recWait=false;
+  const mt=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+  rec=new MediaRecorder(st,mt?{mimeType:mt}:{});chunks=[];rec.ondataavailable=ev=>chunks.push(ev.data);
+  const limit=setTimeout(recEnd,60000);
+  rec.onstop=async()=>{clearTimeout(limit);st.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:rec.mimeType||"audio/webm"});rec=null;
+    $("mic").classList.remove("rec");wakePause(false);
+    if(b.size<1200){add("act","› No se grabó nada: mantenga pulsado 🎤 mientras habla, o toque una vez para empezar y otra para enviar.");return;}
+    const n=add("act","› enviando nota de voz…");
+    try{const j=await sendVoice(b);n.remove();if(!j.ok)add("err","✖ "+esc(j.error||"no se entendió el audio"));else setBusy(true);}
+    catch{n.remove();add("err","✖ no se pudo enviar el audio");}};
+  rec.start();$("mic").classList.add("rec");if(navigator.vibrate)navigator.vibrate(40);
+  if(!recHold)tapMode();                               // soltó mientras se abría el micrófono (o salía el permiso)
+}
+function tapMode(){recTap=true;add("act","› Escuchando… toque 🎤 otra vez para enviar.");}
+function recEnd(){if(rec&&rec.state==="recording")rec.stop();}
+function recOff(e){e.preventDefault();if(!recHold)return;recHold=false;
+  if(!rec||recTap)return;                              // aún abriendo el micrófono, o en modo toque
+  if(Date.now()-recStart<600)tapMode();else recEnd();}
+$("mic").addEventListener("pointerdown",recOn);["pointerup","pointercancel"].forEach(ev=>$("mic").addEventListener(ev,recOff));
+$("mic").addEventListener("contextmenu",e=>e.preventDefault());
+
+// ───── «Ultron» por voz: con 🎧 activo y la pantalla encendida el móvil espera su nombre ─────
+// Solo se envían al PC las frases que detecta; con la pantalla apagada el micrófono se cierra para no gastar batería.
+let wk=null,wkHold=false,wkAwake=0,wkOpening=false;
+function wakePause(on){wkHold=on;if(on)wakeStop();else wakeStart();}
+function wakeStop(){if(!wk)return;const w=wk;wk=null;clearInterval(w.tick);try{if(w.r&&w.r.state==="recording"){w.drop=true;w.r.stop();}}catch{}
+  w.st.getTracks().forEach(t=>t.stop());try{w.src.disconnect();}catch{}}
+async function wakeStart(){
+  if(!hf||wk||wkOpening||wkHold||hfRec||rec||document.hidden||!actx)return;
+  wkOpening=true;let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(e){wkOpening=false;hfStatus("wait","No hay acceso al micrófono: "+(e.message||e));return;}
+  wkOpening=false;
+  if(!hf||wkHold||hfRec||rec||document.hidden||!actx){st.getTracks().forEach(t=>t.stop());return;}
+  if(actx.state==="suspended")await actx.resume().catch(()=>{});
+  const src=actx.createMediaStreamSource(st),an=actx.createAnalyser();an.fftSize=1024;src.connect(an);
+  const mt=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+  const w=wk={st,src,r:null,tick:0,drop:false};
+  const data=new Float32Array(an.fftSize);let floor=.01,spoke=false,quiet=0,t0=0;
+  // siempre hay una grabación corta en marcha: así no se pierde el principio de «Ultron»
+  const begin=()=>{const parts=[],r=new MediaRecorder(st,mt?{mimeType:mt}:{});let send=false;w.r=r;spoke=false;quiet=0;t0=Date.now();
+    r.ondataavailable=e=>parts.push(e.data);r.finish=ok=>{send=ok;try{r.stop();}catch{}};
+    r.onstop=()=>{if(w.drop||wk!==w)return;begin();if(send)wakeSend(new Blob(parts,{type:r.mimeType||"audio/webm"}));};r.start();};
+  begin();
+  w.tick=setInterval(()=>{if(wk!==w||!w.r||w.r.state!=="recording")return;
+    if(!$("vout").paused||("speechSynthesis" in window&&speechSynthesis.speaking)){if(Date.now()-t0>1000)w.r.finish(false);return;} // no oírse a sí mismo
+    an.getFloatTimeDomainData(data);let e=0;for(const x of data)e+=x*x;const rms=Math.sqrt(e/data.length),el=Date.now()-t0;
+    if(rms>Math.max(.015,floor*2.5)){spoke=true;quiet=0;}else{if(!spoke)floor=floor*.95+rms*.05;else quiet+=100;}
+    if(spoke&&(quiet>=900||el>20000))w.r.finish(true);else if(!spoke&&el>4000)w.r.finish(false);},100);
+}
+async function wakeSend(blob){
+  if(!ws||ws.readyState!==1)return;
+  const direct=Date.now()<wkAwake;wkAwake=0;
+  try{const j=await sendVoice(blob,direct?"":"?wake=1");
+    if(j.awake){wkAwake=Date.now()+8000;beep(880,120);hfStatus("rec","¿Señor? Diga la orden…");
+      setTimeout(()=>{if(wkAwake&&Date.now()>=wkAwake){wkAwake=0;if(hf&&!hfRec)hfStatus("",HF_IDLE);}},8200);}
+    else if(j.ok){beep(520,70);hfStatus("wait","Ultron está con ello…");setBusy(true);}
+    else if(direct)hfStatus("",HF_IDLE);
+    else if(!j.ignored&&j.error&&!/nada claro/.test(j.error))hfStatus("wait",j.error);
+  }catch{}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)wakeStop();else wakeStart();});
+
+// ───── manos libres: hablar con la pantalla apagada, gastando poca batería ─────
+// Con la pantalla apagada el micrófono SOLO se enciende al pulsar el botón (auriculares o ▶ en la pantalla de bloqueo). El resto del tiempo
+// suena un audio silencioso que mantiene viva la app (como un reproductor en pausa) y las respuestas llegan con la voz
+// de Ultron generada en el PC.
+let hf=false, actx=null, hfRec=null, hfQueue=Promise.resolve();
+function silenceUrl(){const sr=8000,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}));}
+function beep(f,ms){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.15;
+  o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+ms/1000);}
+function hfStatus(cls,txt){$("hfBar").className="on "+(cls||"");if(txt)$("hfTxt").textContent=txt;
+  if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:"ULTRON · manos libres",
+    artist:txt||"Pulse ▶ o el botón de los auriculares para hablar",artwork:[{src:"/m/icon-512.png",sizes:"512x512",type:"image/png"}]});}
+const HF_IDLE="Manos libres activo: diga «Ultron…». Con la pantalla apagada, pulse el botón de los auriculares o ▶ en la pantalla de bloqueo.";
+async function hfToggle(){
+  hf=!hf;$("hf").classList.toggle("on",hf);
+  const keep=$("keep");
+  if(!hf){wakeStop();keep.pause();hfStop(true);$("hfBar").className="";if(actx){actx.close();actx=null;}
+    if("mediaSession" in navigator)["play","pause","nexttrack","previoustrack"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,null)}catch{}});return;}
+  actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(!keep.src)keep.src=silenceUrl();keep.volume=.01;try{await keep.play();}catch{}
+  if("mediaSession" in navigator){
+    const trig=()=>{keep.play().catch(()=>{});hfTrigger();};
+    ["play","pause","nexttrack","previoustrack"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,trig)}catch{}});
+    navigator.mediaSession.playbackState="playing";}
+  hfStatus("",HF_IDLE);beep(660,90);wakeStart();
+}
+$("hf").onclick=hfToggle;
+function hfTrigger(){if(hfRec)hfStop(false);else hfStart();}
+async function hfStart(){
+  if(!hf||hfRec)return;
+  wakePause(true);
+  if(actx&&actx.state==="suspended")await actx.resume().catch(()=>{});
+  if(!$("vout").paused){$("vout").pause();}            // si Ultron hablaba, se calla para escucharle
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(e){hfStatus("wait","No hay acceso al micrófono: "+(e.message||e));wakePause(false);return;}
+  const mt=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
+  const r=new MediaRecorder(st,mt?{mimeType:mt}:{}),parts=[];r.ondataavailable=e=>parts.push(e.data);
+  // detector de fin de frase: se envía solo tras ~1,2 s de silencio (o a los 25 s); sin voz en 7 s, se cancela
+  const src=actx.createMediaStreamSource(st),an=actx.createAnalyser();an.fftSize=1024;src.connect(an);
+  const data=new Float32Array(an.fftSize);let floor=0.01,spoke=false,quiet=0;const t0=Date.now();
+  const tick=setInterval(()=>{an.getFloatTimeDomainData(data);let e=0;for(const x of data)e+=x*x;const rms=Math.sqrt(e/data.length);
+    if(!spoke)floor=floor*.9+rms*.1;
+    if(rms>Math.max(.02,floor*2.5)){spoke=true;quiet=0;}else if(spoke)quiet+=100;
+    const el=Date.now()-t0;
+    if((spoke&&quiet>=1200)||el>25000)hfStop(false);else if(!spoke&&el>7000)hfStop(true);},100);
+  hfRec={r,st,tick,parts,cancel:false};
+  r.onstop=async()=>{clearInterval(tick);st.getTracks().forEach(t=>t.stop());const rec=hfRec;hfRec=null;wakePause(false);
+    if(rec.cancel||!spoke){beep(330,120);hfStatus("",HF_IDLE);return;}
+    beep(520,70);setTimeout(()=>beep(780,90),90);hfStatus("wait","Enviando…");
+    try{const res=await fetch("/m/audio",{method:"POST",body:new Blob(parts,{type:r.mimeType||"audio/webm"}),credentials:"same-origin"});
+      const j=await res.json();hfStatus("wait",j.ok?"Ultron está con ello…":"No se entendió: pulse para repetir.");if(j.ok)setBusy(true);}
+    catch{hfStatus("",HF_IDLE);}};
+  r.start();beep(880,120);hfStatus("rec","Escuchando… hable ahora (se envía solo al callarse).");
+}
+function hfStop(cancel){if(!hfRec)return;hfRec.cancel=cancel;try{hfRec.r.stop();}catch{}}
+function hfSay(t){if(!t)return;
+  // la voz de Ultron se genera en el PC (con su efecto) y suena aunque la pantalla esté apagada
+  hfQueue=hfQueue.then(async()=>{try{const res=await fetch("/m/tts",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:t}),credentials:"same-origin"});if(!res.ok)return;
+    const url=URL.createObjectURL(await res.blob()),a=$("vout");a.src=url;hfStatus("wait","Ultron responde…");
+    const fin=new Promise(ok=>{a.onended=a.onpause=a.onerror=ok;});if(await a.play().then(()=>true,()=>false))await fin;URL.revokeObjectURL(url);}catch{}
+    if(!hfRec&&hf)hfStatus("",HF_IDLE);});}
+
+// vinculación
+$("pairGo").onclick=async()=>{
+  const pin=$("pin").value.replace(/\D/g,""),name=$("dname").value.trim()||(/iphone/i.test(navigator.userAgent)?"iPhone":"Móvil");
+  if(pin.length!==6){$("pairMsg").textContent="El PIN tiene 6 cifras.";return;}
+  $("pairMsg").textContent="Vinculando…";
+  try{const r=await fetch("/m/pair",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin,name}),credentials:"same-origin"});
+    const j=await r.json();if(j.ok){if(j.token)localStorage.setItem("ultron_dev",j.token);location.reload();}
+    else $("pairMsg").textContent=j.error||"No se pudo vincular.";}
+  catch{$("pairMsg").textContent="Sin conexión con ULTRON.";}
+};
+
+look("off");
+// sesión permanente: si Android perdió la cookie (p. ej. al abrir la app instalada), se restaura con la clave guardada
+async function resume(){const t=localStorage.getItem("ultron_dev");if(!t)return false;
+  try{const r=await fetch("/m/resume",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:t}),credentials:"same-origin"});
+    if(r.ok){location.reload();return true;}if(r.status===403)localStorage.removeItem("ultron_dev");}catch{}
+  return false;}
+if(!PAIRED&&localStorage.getItem("ultron_dev")){$("eng").textContent="restaurando la sesión…";resume().then(ok=>{if(!ok)showPair();});}
+else if(!PAIRED)showPair();
+function showPair(){$("pair").classList.add("on");$("eng").textContent="móvil sin vincular";}
+if(PAIRED){log.hidden=false;$("bar").hidden=false;connect();
+  if(ios&&!standalone&&!localStorage.getItem("ultron_ios_hint")){add("act","› Para instalarla: botón Compartir → «Añadir a pantalla de inicio».");localStorage.setItem("ultron_ios_hint","1");}}
+
+</script>
+</body>
+</html>
