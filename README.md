@@ -1,6 +1,37 @@
-# U.L.T.R.O.N. V1.0.50 — Asistente mayordomo de IA para Windows 11
+# U.L.T.R.O.N. — Asistente mayordomo de IA para Windows 11
 
-App nativa de escritorio (ventana WebView2 a pantalla completa) con interfaz Cyber-HUD holográfica, enrutador neuronal en cascada y herramientas reales de Windows. La misma interfaz también se puede abrir en el navegador.
+Un mayordomo de IA que vive en su PC: conversa por voz o texto, programa, maneja Windows y busca en Internet, usando modelos que se ejecutan **en su propio equipo**.
+
+[**⬇ Descargar el instalador**](https://github.com/trinidadretm-debug/ultron/releases/latest) · [**📖 Guía de uso**](docs/GUIA.md) · [Novedades](CHANGELOG.md)
+
+![Pantalla principal de Ultron](docs/img/inicio.png)
+
+## Qué puede hacer
+
+- **Conversar por voz en español:** responde al decir «Ultron», con voz latina y efecto robótico.
+- **Programar:** crea y corrige proyectos completos, muestra el código en vivo y prueba las webs.
+- **Manejar el PC:** abre programas, controla ventanas y ejecuta comandos, y pide permiso antes de las acciones delicadas.
+- **Ver:** analiza imágenes y capturas de pantalla con modelos de visión.
+- **Buscar en Internet** y resumir páginas.
+- **Recordar** sus preferencias y conversaciones, guardadas en su PC.
+- **Acompañarle en el móvil** por Tailscale, con chat, voz y fotos.
+- **Descargar modelos** desde su biblioteca, que indica cuáles caben en su equipo.
+
+| Programando | Biblioteca de modelos |
+|---|---|
+| ![Ultron escribiendo código](docs/img/codigo.png) | ![Biblioteca de modelos](docs/img/biblioteca.png) |
+| **Aviso de permiso** | **En el móvil** |
+| ![Aviso de permiso](docs/img/permiso.png) | <img src="docs/img/movil.png" alt="Ultron en el móvil" width="230"> |
+
+## Empezar en 3 pasos
+
+1. [Descargue el instalador](https://github.com/trinidadretm-debug/ultron/releases/latest) y ábralo.
+2. En **⚙ → BIBLIOTECA**, descargue un modelo que quepa en su equipo.
+3. En **⚙ → MOTOR LLAMA.CPP**, pulse **CARGAR MODELO** y diga «Ultron, hola».
+
+Los detalles, el móvil y la solución de problemas están en la [guía de uso](docs/GUIA.md). Lo que sigue es la documentación técnica.
+
+---
 
 ## Instalador
 
