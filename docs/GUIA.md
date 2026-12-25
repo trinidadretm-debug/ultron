@@ -29,7 +29,7 @@ No hace falta instalar Python, CUDA Toolkit ni llama.cpp: van en el instalador. 
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Compruebe primero que el SHA-256 coincide con el publicado en la Release:
 
    ```powershell
-   Get-FileHash .\Ultron-Setup-1.0.50.exe
+   Get-FileHash .\Ultron-Setup-1.0.51.exe
    ```
 
    Si coincide, pulse **Más información → Ejecutar de todas formas**.
