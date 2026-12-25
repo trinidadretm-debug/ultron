@@ -69,6 +69,7 @@ Ejemplos:
 - «Crea una página web con un formulario de contacto»
 - «Revisa el proyecto de la carpeta tienda y corrige los errores»
 - «Busca las noticias de hoy»
+- «Busca una habilidad para rellenar formularios PDF» (pide permiso antes de instalarla)
 - «Mira mi pantalla y dime qué error sale»
 - «Recuerda que prefiero PHP con MySQL»
 

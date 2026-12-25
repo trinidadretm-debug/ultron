@@ -29,10 +29,13 @@ class Tool:
     parameters: dict
     func: Callable[..., Any]
     state: str = "executing"
-    # Recibe los argumentos y devuelve un motivo (str) si requiere confirmación, o None.
-    guard: Callable[[dict], str | None] | None = None
+    # Recibe los argumentos y devuelve un motivo (str) si requiere confirmación, o None. Puede ser asíncrono y devolver
+    # (motivo, detalle) para que el aviso enseñe el detalle en vez de la etiqueta.
+    guard: Callable[[dict], Any] | None = None
     # Texto legible de la acción para el HUD.
     describe: Callable[[dict], str] | None = None
+    # Si devuelve False, el modelo no la ve todavía (cada herramienta ocupa contexto en TODAS las órdenes).
+    visible: Callable[[], bool] | None = None
 
     def schema(self) -> dict:
         return {"type": "function", "function": {"name": self.name, "description": self.description, "parameters": self.parameters}}
@@ -50,20 +53,20 @@ REGISTRY: dict[str, Tool] = {}
 
 
 def tool(name: str, description: str, properties: dict | None = None, required: list[str] | None = None, *,
-         state: str = "executing", guard=None, describe=None):
+         state: str = "executing", guard=None, describe=None, visible=None):
     def deco(func):
         REGISTRY[name] = Tool(
             name=name,
             description=description,
             parameters={"type": "object", "properties": properties or {}, "required": required or []},
-            func=func, state=state, guard=guard, describe=describe,
+            func=func, state=state, guard=guard, describe=describe, visible=visible,
         )
         return func
     return deco
 
 
 def schemas() -> list[dict]:
-    return [t.schema() for t in REGISTRY.values()]
+    return [t.schema() for t in REGISTRY.values() if t.visible is None or t.visible()]
 
 
 async def call(name: str, raw_args: str | dict) -> Any:
@@ -81,8 +84,17 @@ async def call(name: str, raw_args: str | dict) -> Any:
     last_label = label                 # el registro de actividades usa la etiqueta de ANTES de ejecutar
     await hub.action(label)
 
-    if t.guard:
-        reason = t.guard(args)
+    from .skills import guard_reason      # código o archivos de habilidades de terceros: siempre con permiso
+    skill_reason = guard_reason(name, args)
+    if t.guard or skill_reason:
+        reason = t.guard(args) if t.guard else None
+        if inspect.isawaitable(reason):
+            reason = await reason
+        if isinstance(reason, tuple):
+            reason, label = reason
+        if skill_reason and args.get("command"):
+            label = str(args["command"])[:2000]      # el señor debe ver la orden entera antes de autorizarla
+        reason = " · ".join(r for r in (reason, skill_reason) if r)
         if reason:
             key = _action_key(name, args)
             if key in DENIED:          # ya la rechazó en esta orden: no se le vuelve a preguntar
@@ -140,7 +152,7 @@ async def _show_result(name: str, args: dict, result: Any) -> None:
 
 def load_all() -> None:
     """Importa los módulos de herramientas (cada uno se registra solo)."""
-    from . import builder, coder_agent, lab, memory, pc_control, terminal, vision, web_check, web_search  # noqa: F401
+    from . import builder, coder_agent, lab, memory, pc_control, skills, terminal, vision, web_check, web_search  # noqa: F401
     if sys.platform == "win32":
         try:
             from . import uia  # noqa: F401  (clic y escritura por nombre con la accesibilidad de Windows)

@@ -13,6 +13,7 @@ Un mayordomo de IA que vive en su PC: conversa por voz o texto, programa, maneja
 - **Manejar el PC:** abre programas, controla ventanas y ejecuta comandos, y pide permiso antes de las acciones delicadas.
 - **Ver:** analiza imágenes y capturas de pantalla con modelos de visión.
 - **Buscar en Internet** y resumir páginas.
+- **Aprender habilidades nuevas** del catálogo abierto [skills.sh](https://skills.sh), siempre con su permiso.
 - **Recordar** sus preferencias y conversaciones, guardadas en su PC.
 - **Acompañarle en el móvil** por Tailscale, con chat, voz y fotos.
 - **Descargar modelos** desde su biblioteca, que indica cuáles caben en su equipo.
@@ -35,7 +36,7 @@ Los detalles, el móvil y la solución de problemas están en la [guía de uso](
 
 ## Instalador
 
-`build\Ultron-Setup-1.0.50.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
+`build\Ultron-Setup-1.0.51.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
 la app nativa, el motor para **CPU** (ik_llama.cpp, cualquier PC) y, opcionalmente, los motores **CUDA** (llama.cpp oficial, principal, e ik_llama.cpp, respaldo) para GPUs NVIDIA de GTX 10 a RTX 50,
 con las bibliotecas CUDA 12 incluidas (no hace falta instalar el CUDA Toolkit, solo el driver). Crea accesos directos en el escritorio y en el menú Inicio, y un desinstalador.
 Los ajustes, la memoria y los registros se guardan en `%LOCALAPPDATA%\Ultron`.
@@ -121,6 +122,7 @@ utron_core/
   tools/vision.py         Capturas de pantalla con mss → modelo multimodal
   tools/coder_agent.py    Leer, escribir y editar archivos, buscar, ejecutar pruebas (en vivo en el HUD)
   tools/web_search.py     DuckDuckGo / Tavily / Brave + extracción limpia de páginas
+  tools/skills.py         Habilidades de terceros (catálogo de vercel-labs/skills): buscar, instalar, usar y quitar
   tools/voice.py          Palabra clave «Ultron», faster-whisper, Edge-TTS / Piper
   tools/memory.py         Memoria persistente SQLite + FTS5
 ```
@@ -138,6 +140,21 @@ utron_core/
 - Respuesta del modelo: el prompt del sistema es estable y se usa `cache_prompt`, así que la primera respuesta tarda unos 3 s y las siguientes empiezan en 1 s.
 - Voz en streaming: empieza a hablar en la primera frase, mientras el modelo sigue generando. Una orden nueva la interrumpe.
 - El contexto se gestiona solo: presupuesto según el tamaño de contexto, salidas largas recortadas y reintento automático si se desborda.
+
+## Habilidades (skills)
+
+Cuando a Ultron le falta un procedimiento especializado, busca una habilidad en el catálogo abierto de [vercel-labs/skills](https://github.com/vercel-labs/skills): guías `SKILL.md` hechas por terceros.
+
+1. **Busca** y le dice qué encontró: nombre, origen, qué hace, instalaciones y avisos de seguridad publicados.
+2. **Pide permiso** antes de instalarla. Instalar solo guarda los archivos en `%LOCALAPPDATA%\Ultron\habilidades`; no ejecuta nada.
+3. **La lee y la aplica**. Si quiere ejecutar un script de la habilidad o modificarla, vuelve a pedir permiso.
+
+Por voz o texto: «busca una habilidad para rellenar formularios PDF», «¿qué habilidades tienes?», «quita la habilidad pdf».
+
+- No necesita Node ni `npx`: usa directamente las direcciones públicas de skills.sh. Las habilidades instaladas funcionan sin Internet.
+- Al buscar o instalar, skills.sh recibe las palabras de la búsqueda y el nombre de la habilidad.
+- El catálogo solo entrega archivos de texto: si una habilidad incluye fuentes o imágenes, no llegan.
+- Solo se admiten habilidades alojadas en GitHub.
 
 ## Protocolo de seguridad
 

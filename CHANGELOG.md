@@ -1,5 +1,8 @@
 # Historial de versiones de Ultron
 
+## 1.0.51 — 25/12/2026
+- Habilidades: Ultron busca guías de terceros en el catálogo de vercel-labs/skills (skills.sh) cuando le falta una, enseña nombre, origen, qué hace y avisos de seguridad, y la instala solo con permiso; ejecutar sus scripts o modificarla también pide permiso. No necesita Node. El aviso de permiso ya no corta las rutas largas
+
 ## 1.0.50 — 21/12/2026
 - Móvil: corregido el micrófono (el PC no podía leer los audios), botón de un toque o mantenido, y responde a «Ultron» con manos libres y la pantalla encendida.
 
