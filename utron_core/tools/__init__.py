@@ -58,7 +58,7 @@ def tool(name: str, description: str, properties: dict | None = None, required: 
         REGISTRY[name] = Tool(
             name=name,
             description=description,
-            parameters={"type": "object", "properties": properties or {}, "required": required or []},
+            parameters={"type": "object", "properties": properties or {}, **({"required": required} if required else {})},
             func=func, state=state, guard=guard, describe=describe, visible=visible,
         )
         return func

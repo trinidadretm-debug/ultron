@@ -293,7 +293,7 @@ def build(root: Path, action: str = "check", timeout: int = 1800) -> dict:
       "C/C++, Android, Flutter...). Detecta el tipo, comprueba que estén las herramientas y devuelve los errores reales. "
       "action: 'check' (compilar/verificar sin generar), 'test' (pruebas), 'run', 'build', 'exe' (ejecutable de "
       "Windows) o 'apk' (Android). Úsala siempre al terminar o corregir código y corrige hasta que salga bien.",
-      {"path": {"type": "string", "description": "Carpeta raíz del proyecto."},
+      {"path": {"type": "string"},
        "action": {"type": "string", "enum": ["check", "test", "run", "build", "exe", "apk", "release"],
                   "description": "Qué hacer (por defecto 'check')."}},
       ["path"], state="coding",
@@ -340,7 +340,7 @@ def _install_label(a: dict) -> str:
       "mvn, gradle, flutter, cmake, gcc, php, android-sdk, o cualquier paquete de winget con winget_id). Pide "
       "confirmación al señor con un aviso y, al terminar, la deja lista para usar sin reiniciar. Para librerías de un "
       "proyecto usa run_command con pip install / npm install.",
-      {"tool": {"type": "string", "description": "Nombre de la herramienta (p. ej. 'node', 'dotnet', 'java')."},
+      {"tool": {"type": "string"},
        "winget_id": {"type": "string", "description": "Opcional: id exacto de winget si no es una de las conocidas."}},
       ["tool"], guard=_install_label, describe=lambda a: f"Instalando {a.get('tool')}")
 def install_tool(tool: str, winget_id: str = ""):

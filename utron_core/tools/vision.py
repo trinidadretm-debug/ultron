@@ -104,12 +104,12 @@ def _describe(a: dict) -> str:
       "'Bloc de notas', 'Excel') captura solo esa ventana; con x, y, width, height solo esa zona; sin nada, el monitor "
       "completo (úsalo solo si de verdad hace falta: es más lento de analizar). Para hacer clic en algo de la imagen: "
       "x_pantalla = offset_x + x_imagen × scale, y_pantalla = offset_y + y_imagen × scale.",
-      {"window": {"type": "string", "description": "Parte del título de la ventana a capturar (list_windows da los títulos)."},
+      {"window": {"type": "string"},
        "x": {"type": "integer"}, "y": {"type": "integer"},
-       "width": {"type": "integer", "description": "Ancho de la zona (con x, y, height)."},
-       "height": {"type": "integer", "description": "Alto de la zona."},
+       "width": {"type": "integer"},
+       "height": {"type": "integer"},
        "monitor": {"type": "integer", "description": "Sin ventana ni zona: 1 = principal, 0 = todos los monitores."},
-       "save": {"type": "boolean", "description": "Guardar también en disco."}},
+       "save": {"type": "boolean"}},
       describe=_describe)
 def screen_capture(window: str = "", x: int = 0, y: int = 0, width: int = 0, height: int = 0,
                    monitor: int = 1, save: bool = False):

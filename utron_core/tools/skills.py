@@ -309,7 +309,6 @@ def guard_reason(name: str, args: dict) -> str | None:
 
 
 # ------------------------------------------------------------------ herramientas
-_found = False                       # ya hubo una búsqueda con resultados: el modelo pasa a ver skill_install
 
 
 @tool("skill_search",
@@ -317,7 +316,6 @@ _found = False                       # ya hubo una búsqueda con resultados: el 
       {"query": {"type": "string"}}, ["query"],      # descripción mínima: es lo único que ocupa contexto siempre
       state="thinking", describe=lambda a: f"Buscando habilidades: «{str(a.get('query', ''))[:80]}»")
 def skill_search(query: str, max_results: int = 5):
-    global _found
     q = _clean(query, 100)
     if len(q) < 2:
         return {"error": "Escribe al menos dos letras para buscar una habilidad."}
@@ -332,7 +330,6 @@ def skill_search(query: str, max_results: int = 5):
     if not found:
         return {"resultados": [], "aviso": f"No hay habilidades para «{q}». Prueba UNA vez con otras palabras en inglés; si "
                                            "tampoco hay, díselo al señor y haz la tarea con tus propias herramientas."}
-    _found = True
     with ThreadPoolExecutor(8) as ex:
         descs = [ex.submit(_page_description, s["id"]) for s in found]
         audits = [ex.submit(_audit, s["origen"], s["id"].rsplit("/", 1)[1]) for s in found]
@@ -374,10 +371,9 @@ async def _install_guard(a: dict):
 
 
 @tool("skill_install",
-      "Instala una habilidad de skill_search. El sistema enseña al señor su nombre, origen, qué hace y los avisos de "
-      "seguridad, y le pide confirmación. Solo guarda sus archivos, no ejecuta nada. Después léela con skill_use.",
-      {"name": {"type": "string", "description": "El «id» exacto que dio skill_search: propietario/repositorio/habilidad."}},
-      ["name"], visible=lambda: _found, guard=_install_guard,
+      "Instala una habilidad por su id de skill_search; el sistema pide la confirmación. Después léela con skill_use.",
+      {"name": {"type": "string"}},
+      ["name"], guard=_install_guard,
       describe=lambda a: f"Preparando la habilidad {str(a.get('name', ''))[:120]}")
 def skill_install(name: str):
     pkg = _ready.pop(str(name or ""), None)
@@ -389,12 +385,9 @@ def skill_install(name: str):
 
 
 @tool("skill_use",
-      "Lee una habilidad instalada para aplicarla a la tarea: sus instrucciones (SKILL.md) o, con file, otro de sus "
-      "archivos. Si el texto es largo, continúa con offset. Sin name, lista las instaladas.",
-      {"name": {"type": "string", "description": "Nombre de la habilidad instalada."},
-       "file": {"type": "string", "description": "Archivo de la habilidad (por defecto SKILL.md)."},
-       "offset": {"type": "integer", "description": "Carácter desde el que seguir leyendo."}},
-      state="thinking", visible=lambda: bool(installed()),
+      "Lee una habilidad instalada (o su archivo file) para aplicarla. Sin name, lista las instaladas.",
+      {"name": {"type": "string"}, "file": {"type": "string"}, "offset": {"type": "integer"}},
+      state="thinking",
       describe=lambda a: (f"Leyendo la habilidad {a['name']}" + (f" ({a['file']})" if a.get("file") else "")
                           if a.get("name") else "Habilidades instaladas"))
 def skill_use(name: str = "", file: str = "", offset: int = 0):
@@ -433,7 +426,7 @@ def skill_use(name: str = "", file: str = "", offset: int = 0):
 
 
 @tool("skill_remove", "Quita una habilidad instalada (pide confirmación).", {"name": {"type": "string"}}, ["name"],
-      visible=lambda: bool(installed()), guard=lambda a: "Quitar una habilidad instalada" if _find(a.get("name", "")) else None,
+      guard=lambda a: "Quitar una habilidad instalada" if _find(a.get("name", "")) else None,
       describe=lambda a: f"Quitando la habilidad {str(a.get('name', ''))[:80]}")
 def skill_remove(name: str):
     hit = _find(name)

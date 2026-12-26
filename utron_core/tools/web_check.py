@@ -659,7 +659,7 @@ def web_test_project(root: Path, pages: list[str] | None = None, timeout: float 
       "Prueba DE VERDAD una web PHP en un servidor oculto: errores reales de PHP (Fatal, Warning, 500, redirecciones "
       "rotas) con archivo y línea, y fallos entre archivos (require, funciones, clases o métodos inexistentes, enlaces). "
       "Úsala al terminar o corregir una web y corrige todo lo que informe.",
-      {"path": {"type": "string", "description": "Carpeta raíz del proyecto web."},
+      {"path": {"type": "string"},
        "pages": {"type": "string", "description": "Páginas concretas separadas por comas, p. ej. 'index.php, "
                                                   "productos.php?id=1' (opcional; por defecto todas las páginas)."}},
       ["path"], state="coding", describe=lambda a: f"Probando la web {Path(str(a.get('path', ''))).name or ''}".strip())

@@ -36,7 +36,7 @@ Los detalles, el móvil y la solución de problemas están en la [guía de uso](
 
 ## Instalador
 
-`build\Ultron-Setup-1.0.51.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
+`build\Ultron-Setup-1.0.52.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
 la app nativa, el motor para **CPU** (ik_llama.cpp, cualquier PC) y, opcionalmente, los motores **CUDA** (llama.cpp oficial, principal, e ik_llama.cpp, respaldo) para GPUs NVIDIA de GTX 10 a RTX 50,
 con las bibliotecas CUDA 12 incluidas (no hace falta instalar el CUDA Toolkit, solo el driver). Crea accesos directos en el escritorio y en el menú Inicio, y un desinstalador.
 Los ajustes, la memoria y los registros se guardan en `%LOCALAPPDATA%\Ultron`.

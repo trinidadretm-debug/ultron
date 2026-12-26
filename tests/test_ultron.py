@@ -206,7 +206,7 @@ def test_esquemas_validos_para_function_calling():
     for s in tools.schemas():
         f = s["function"]
         assert f["name"] and f["description"] and f["parameters"]["type"] == "object"
-        for req in f["parameters"]["required"]:
+        for req in f["parameters"].get("required", []):
             assert req in f["parameters"]["properties"]
 
 

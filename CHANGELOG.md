@@ -1,5 +1,8 @@
 # Historial de versiones de Ultron
 
+## 1.0.52 — 26/12/2026
+- Habilidades: tras buscar una, el motor local ya no relee todas las instrucciones desde cero (la lista de herramientas queda fija durante la orden) y las descripciones de herramientas ocupan menos contexto
+
 ## 1.0.51 — 25/12/2026
 - Habilidades: Ultron busca guías de terceros en el catálogo de vercel-labs/skills (skills.sh) cuando le falta una, enseña nombre, origen, qué hace y avisos de seguridad, y la instala solo con permiso; ejecutar sus scripts o modificarla también pide permiso. No necesita Node. El aviso de permiso ya no corta las rutas largas
 

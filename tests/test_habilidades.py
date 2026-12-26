@@ -205,16 +205,15 @@ def test_el_aviso_enseña_la_orden_entera(web, señor):
     assert run(tools.call("run_command", {"command": orden}))["cancelled"] and señor.avisos[-1][0] == orden
 
 
-def test_solo_ocupan_contexto_cuando_hacen_falta(web, señor, monkeypatch):
-    monkeypatch.setattr(skills, "_found", False)
-
-    def vistas():
-        return [s["function"]["name"] for s in tools.schemas() if s["function"]["name"].startswith("skill_")]
-    assert vistas() == ["skill_search"]
+def test_la_lista_de_herramientas_no_cambia(web, señor):
+    """Va al principio del prompt: si cambiara a mitad de una orden, el motor local lo releería entero (minutos)."""
+    antes = json.dumps(tools.schemas())
+    for n in ("skill_search", "skill_install", "skill_use", "skill_remove"):
+        assert f'"{n}"' in antes
     run(tools.call("skill_search", {"query": "pdf"}))
-    assert vistas() == ["skill_search", "skill_install"]
+    assert json.dumps(tools.schemas()) == antes
     _instala()
-    assert vistas() == ["skill_search", "skill_install", "skill_use", "skill_remove"]
+    assert json.dumps(tools.schemas()) == antes
 
 
 def test_quitar(web, señor):
