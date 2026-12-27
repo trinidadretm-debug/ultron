@@ -1,5 +1,14 @@
 # Historial de versiones de Ultron
 
+## 1.0.56 — 27/12/2026
+- Avisa en pantalla y por voz cuando otro programa ocupa la tarjeta gráfica y por eso el modelo local responde lento
+
+## 1.0.55 — 26/12/2026
+- Clics y lectura de ventanas sin la espera de unos 25 s: la ventana se busca directamente en Windows, sin consultar a todos los programas abiertos
+
+## 1.0.54 — 26/12/2026
+- Trabaja sin mover el ratón del señor: pulsa botones y rellena campos en segundo plano, y vuelve al ratón si el programa no lo admite; clics por nombre mucho más rápidos. Al pedirle leer el correo abre Gmail o Aurora Mail y resume la bandeja
+
 ## 1.0.53 — 26/12/2026
 - Más rápido en órdenes de varios pasos: con modelos como Qwen4, dejar de razonar tras el primer paso ya no obliga al motor local a releer todas las instrucciones
 

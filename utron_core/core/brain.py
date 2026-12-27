@@ -25,6 +25,7 @@ import httpx
 from .. import config, tools
 from ..config import Engine
 from ..tools import memory
+from . import gpu_busy
 from .events import hub
 from .persona import build_system_prompt, user_context
 
@@ -1818,6 +1819,16 @@ class NeuralRouter:
         return {"thinking_budget_tokens": 0} if cache[key] else off
 
     async def _complete(self, e: Engine, messages: list[dict]) -> tuple[str, list[dict]]:
+        """Petición al motor; con un modelo local avisa si otro programa ocupa la gráfica y por eso tarda."""
+        if not e.local:
+            return await self._stream_complete(e, messages)
+        guard = asyncio.create_task(gpu_busy.watch(gpu_busy.own_pids()))
+        try:
+            return await self._stream_complete(e, messages)
+        finally:
+            guard.cancel()
+
+    async def _stream_complete(self, e: Engine, messages: list[dict]) -> tuple[str, list[dict]]:
         """Llamada en streaming a /chat/completions. Emite texto en vivo al HUD."""
         use_tools = self.supports_tools.get(e.key, True)
         # el motor local SIEMPRE pide MAX_TOKENS; la nube usa el máximo de su modelo (o el que imponga el proveedor)
@@ -1881,7 +1892,7 @@ class NeuralRouter:
                 if use_tools and r.status_code in (400, 422, 500) and "tool" in low:
                     log.warning("%s no admite tools; reintentando sin ellas", e.name)
                     self.supports_tools[e.key] = False
-                    return await self._complete(e, messages)
+                    return await self._stream_complete(e, messages)
                 raise httpx.HTTPStatusError(f"{r.status_code}: {err}", request=r.request, response=r)
             async for line in r.aiter_lines():
                 # salir del bucle cierra la conexión y el motor deja de generar al instante

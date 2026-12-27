@@ -126,7 +126,7 @@ _ALIASES = {
     "bloc de notas": ["bloc de notas", "notepad"], "notas": ["bloc de notas", "notepad"],
     "calculadora": ["calculadora", "calculator"], "calendario": ["calendario", "calendar"],
     "camara": ["camara", "camera"], "fotos": ["fotos", "photos"], "reloj": ["reloj", "clock"],
-    "correo": ["outlook", "correo", "mail"], "tienda": ["microsoft store"], "store": ["microsoft store"],
+    "correo": ["aurora mail", "outlook", "correo", "mail"], "tienda": ["microsoft store"], "store": ["microsoft store"],
     "explorador": ["explorador de archivos", "file explorer"], "explorador de archivos": ["explorador de archivos", "file explorer"],
     "terminal": ["terminal", "windows terminal"], "recortes": ["recortes", "snipping tool"],
     "grabadora": ["grabadora de sonido", "sound recorder"], "mapas": ["mapas", "maps"],

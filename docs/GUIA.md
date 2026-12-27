@@ -29,7 +29,7 @@ No hace falta instalar Python, CUDA Toolkit ni llama.cpp: van en el instalador. 
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Compruebe primero que el SHA-256 coincide con el publicado en la Release:
 
    ```powershell
-   Get-FileHash .\Ultron-Setup-1.0.53.exe
+   Get-FileHash .\Ultron-Setup-1.0.56.exe
    ```
 
    Si coincide, pulse **Más información → Ejecutar de todas formas**.
@@ -69,6 +69,7 @@ Ejemplos:
 - «Crea una página web con un formulario de contacto»
 - «Revisa el proyecto de la carpeta tienda y corrige los errores»
 - «Busca las noticias de hoy»
+- «Lee mis correos» (abre Gmail, con su sesión ya iniciada en el navegador, o Aurora Mail)
 - «Busca una habilidad para rellenar formularios PDF» (pide permiso antes de instalarla)
 - «Mira mi pantalla y dime qué error sale»
 - «Recuerda que prefiero PHP con MySQL»
@@ -125,7 +126,7 @@ Ultron recuerda conversaciones y preferencias en su PC. En **⚙ → MEMORIA** p
 | Problema | Solución |
 |---|---|
 | «No hay ningún motor en línea» | Cargue un modelo en **⚙ → MOTOR LLAMA.CPP** |
-| Va muy lento o no carga | Cierre otros programas que usen la gráfica (LM Studio, juegos) o elija un modelo más pequeño |
+| Va muy lento o no carga | Cierre otros programas que usen la gráfica (LM Studio, juegos) o elija un modelo más pequeño. Si otro programa la ocupa mientras responde, Ultron le avisa de cuál es |
 | No ve las imágenes | Use un modelo con **VISIÓN** y su proyector `mmproj` |
 | Responde, pero no hace nada | Use un modelo con **HERRAMIENTAS** |
 | No le oye | Revise el micrófono y el permiso en Windows → Privacidad → Micrófono |
