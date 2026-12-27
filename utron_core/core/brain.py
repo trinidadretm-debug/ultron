@@ -1789,6 +1789,34 @@ class NeuralRouter:
             return ""
         return text[:400]
 
+    async def _no_think(self, e: Engine) -> dict:
+        """Parámetros para que el motor local responda sin razonar.
+
+        Algunas plantillas (Qwen4) escriben el nivel de razonamiento al PRINCIPIO del prompt: apagarlo con enable_thinking
+        en el segundo paso de una orden obliga al motor a releerlo todo. Con ellas, y solo con llama.cpp oficial, se deja
+        el prompt igual y se cierra el razonamiento nada más empezar (thinking_budget_tokens=0)."""
+        off = {"chat_template_kwargs": {"enable_thinking": False}}
+        from .llm_server import manager as m
+        if m.engine != "llama":
+            return off
+        key = (e.base_url, m.model_path or e.model)
+        cache = self.__dict__.setdefault("_think_at_top", {})
+        if key not in cache:
+            url = f"{e.base_url.rstrip('/').removesuffix('/v1')}/apply-template"
+            msgs = [{"role": "system", "content": "Instrucciones."}, {"role": "user", "content": "Hola."}]
+            try:
+                out = []
+                for extra in ({}, off):
+                    r = await self._client.post(url, json={"messages": msgs, **extra}, timeout=5)
+                    r.raise_for_status()
+                    out.append(r.json()["prompt"])
+                same = len(os.path.commonprefix(out))
+                cache[key] = same < out[0].index("Instrucciones.") and out[0].rstrip().endswith("<think>")
+            except Exception as ex:
+                log.debug("No se pudo comparar la plantilla del modelo: %s", ex)
+                return off            # sin confirmarlo se apaga como siempre (se vuelve a mirar en la próxima petición)
+        return {"thinking_budget_tokens": 0} if cache[key] else off
+
     async def _complete(self, e: Engine, messages: list[dict]) -> tuple[str, list[dict]]:
         """Llamada en streaming a /chat/completions. Emite texto en vivo al HUD."""
         use_tools = self.supports_tools.get(e.key, True)
@@ -1806,7 +1834,7 @@ class NeuralRouter:
             if getattr(self, "_antiloop", False):   # tras repetir código: DRY castiga secuencias largas ya escritas
                 body.update(dry_multiplier=0.8, dry_base=1.75, dry_allowed_length=8, dry_penalty_last_n=4096)
             if not getattr(self, "think", True):   # charla: sin razonamiento → respuesta en 1-2 s
-                body["chat_template_kwargs"] = {"enable_thinking": False}
+                body.update(await self._no_think(e))
         headers = {"Authorization": f"Bearer {e.api_key}", **e.extra_headers}
         if "openrouter" in e.base_url:
             headers.update({"HTTP-Referer": "http://localhost", "X-Title": "ULTRON"})

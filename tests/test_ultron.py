@@ -278,6 +278,15 @@ class MockLLM:
         def models():
             return {"data": [{"id": "mock-model"}]}
 
+        self.template = None              # función (enable_thinking) → prompt; None: el motor no tiene /apply-template
+
+        @app.post("/apply-template")
+        async def apply_template(req: Request):
+            if not self.template:
+                return JSONResponse({}, status_code=404)
+            kw = (await req.json()).get("chat_template_kwargs", {})
+            return {"prompt": self.template(kw.get("enable_thinking"))}
+
         @app.post("/v1/chat/completions")
         async def chat(req: Request):
             body = await req.json()
@@ -1469,6 +1478,36 @@ def test_check_code_carpeta(tmp_path):
     (tmp_path / "node_modules" / "x.py").write_text("def (:", encoding="utf-8")   # se ignora
     r = check_code(str(tmp_path))
     assert r["revisados"] == 3 and set(r["con_problemas"]) == {"sub/mal.py", "datos.json"}
+
+
+def _arriba(t):       # Qwen4: el nivel de razonamiento va delante de las instrucciones
+    return f"<s>Razonamiento: {'no' if t is False else 'alto'}\nInstrucciones.\nHola.\n<think>" + ("</think>" if t is False else "")
+
+
+def _abajo(t):        # Qwen3: solo cambia el final
+    return "<s>Instrucciones.\nHola.\n<think>" + ("</think>" if t is False else "")
+
+
+@pytest.mark.parametrize("motor,plantilla,esperado", [
+    ("llama", _arriba, {"thinking_budget_tokens": 0}),
+    ("llama", _abajo, {"chat_template_kwargs": {"enable_thinking": False}}),
+    ("llama", None, {"chat_template_kwargs": {"enable_thinking": False}}),
+    ("ik_llama", _arriba, {"chat_template_kwargs": {"enable_thinking": False}}),
+])
+def test_dejar_de_razonar_no_cambia_el_principio_del_prompt(brain, mock, monkeypatch, motor, plantilla, esperado):
+    """Si cambiara, el motor local releería todas las instrucciones en el segundo paso de la orden."""
+    from utron_core.config import Engine
+    monkeypatch.setattr(llm_server.manager, "engine", motor)
+    monkeypatch.setattr(llm_server.manager, "model_path", "")
+    monkeypatch.setattr(mock, "template", plantilla)
+    e = Engine("ik_llama", "Local", f"http://127.0.0.1:{mock.port}/v1", "m")
+    for piensa in (True, False):
+        brain.think = piensa
+        run(brain._complete(e, [{"role": "user", "content": "hola"}]))
+    con, sin = mock.requests[-2:]
+    claves = ("thinking_budget_tokens", "chat_template_kwargs")
+    assert not any(k in con for k in claves)
+    assert {k: sin[k] for k in claves if k in sin} == esperado
 
 
 def test_continua_no_mezcla_tareas_viejas(brain, mock, work):

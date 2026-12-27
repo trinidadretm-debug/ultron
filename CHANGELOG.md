@@ -1,5 +1,8 @@
 # Historial de versiones de Ultron
 
+## 1.0.53 — 26/12/2026
+- Más rápido en órdenes de varios pasos: con modelos como Qwen4, dejar de razonar tras el primer paso ya no obliga al motor local a releer todas las instrucciones
+
 ## 1.0.52 — 26/12/2026
 - Habilidades: tras buscar una, el motor local ya no relee todas las instrucciones desde cero (la lista de herramientas queda fija durante la orden) y las descripciones de herramientas ocupan menos contexto
 
