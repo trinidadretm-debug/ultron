@@ -106,3 +106,15 @@ def test_solo_vigila_modelos_locales_y_para_al_terminar(monkeypatch):
     assert estado == []
     asyncio.run(go(True))
     assert estado == ["vigila", "para"]
+
+
+def test_la_ventana_de_ultron_no_es_otro_programa():
+    """La 1.0.57 avisó de «msedgewebview2»: era su propia ventana, que se dibuja en procesos hijos."""
+    import subprocess
+    import sys
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
+    try:
+        assert child.pid in g.own_pids()
+    finally:
+        child.kill()
+        child.wait()

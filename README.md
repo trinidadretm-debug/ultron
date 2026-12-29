@@ -11,6 +11,8 @@ Un mayordomo de IA que vive en su PC: conversa por voz o texto, programa, maneja
 - **Conversar por voz en español:** responde al decir «Ultron», con voz latina y efecto robótico.
 - **Programar:** crea y corrige proyectos completos, muestra el código en vivo y prueba las webs.
 - **Manejar el PC:** abre programas, controla ventanas y ejecuta comandos, y pide permiso antes de las acciones delicadas. Pulsa botones y rellena campos sin mover su ratón cuando el programa lo admite.
+- **Trabajar con Word, Excel y PowerPoint:** crea, corrige, traduce y modifica documentos, hojas con fórmulas y gráficos, y presentaciones.
+- **Usar archivos de Google:** Documentos, Hojas y Presentaciones, solo los que él crea o usted elige (en pruebas).
 - **Leer su correo:** abre Gmail o Aurora Mail y le resume la bandeja.
 - **Ver:** analiza imágenes y capturas de pantalla con modelos de visión.
 - **Buscar en Internet** y resumir páginas.
@@ -37,7 +39,7 @@ Los detalles, el móvil y la solución de problemas están en la [guía de uso](
 
 ## Instalador
 
-`build\Ultron-Setup-1.0.56.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
+`build\Ultron-Setup-1.0.61.exe` instala Ultron para el usuario actual (sin permisos de administrador) en `%LOCALAPPDATA%\Programs\Ultron`:
 la app nativa, el motor para **CPU** (ik_llama.cpp, cualquier PC) y, opcionalmente, los motores **CUDA** (llama.cpp oficial, principal, e ik_llama.cpp, respaldo) para GPUs NVIDIA de GTX 10 a RTX 50,
 con las bibliotecas CUDA 12 incluidas (no hace falta instalar el CUDA Toolkit, solo el driver). Crea accesos directos en el escritorio y en el menú Inicio, y un desinstalador.
 Los ajustes, la memoria y los registros se guardan en `%LOCALAPPDATA%\Ultron`.
@@ -51,7 +53,7 @@ El logo, el icono y los banners se generan con `installer\make_assets.py`.
 ```powershell
 .venv\Scripts\python -m pytest
 ```
-261 pruebas: protocolo de seguridad, herramientas reales de Windows, memoria, ajustes, escaneo de modelos, plan por hardware,
+392 pruebas: protocolo de seguridad, herramientas reales de Windows, memoria, ajustes, escaneo de modelos, plan por hardware,
 voz en streaming, cerebro contra un motor simulado (desbordes de contexto, modelos sin visión, llamadas escritas como texto) y seguridad del enlace local.
 
 ## Arranque desde el código

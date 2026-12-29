@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import re
 import sys
 import logging
 import traceback
@@ -79,6 +80,8 @@ async def call(name: str, raw_args: str | dict) -> Any:
     except json.JSONDecodeError as e:
         return {"error": f"Argumentos JSON inválidos: {e}"}
 
+    if name in ("write_file", "append_file", "edit_file", "replace_lines") and re.match(r"\s*google\s*:", str(args.get("path") or ""), re.I):
+        return {"error": "Los archivos de Google se crean con office_create y se cambian con office_edit."}
     label = t.describe(args) if t.describe else f"{name}({', '.join(f'{k}={str(v)[:60]!r}' for k, v in args.items())})"
     global last_label
     last_label = label                 # el registro de actividades usa la etiqueta de ANTES de ejecutar
@@ -152,7 +155,7 @@ async def _show_result(name: str, args: dict, result: Any) -> None:
 
 def load_all() -> None:
     """Importa los módulos de herramientas (cada uno se registra solo)."""
-    from . import builder, coder_agent, lab, memory, pc_control, skills, terminal, vision, web_check, web_search  # noqa: F401
+    from . import builder, coder_agent, lab, memory, pc_control, skills, terminal, vision, web_check, web_search, office, word_edit  # noqa: F401
     if sys.platform == "win32":
         try:
             from . import uia  # noqa: F401  (clic y escritura por nombre con la accesibilidad de Windows)

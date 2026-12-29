@@ -102,8 +102,8 @@ def _describe(a: dict) -> str:
 @tool("screen_capture",
       "Captura para analizar visualmente. RECORTA a lo que necesitas: con 'window' (parte del título, p. ej. 'Chrome', "
       "'Bloc de notas', 'Excel') captura solo esa ventana; con x, y, width, height solo esa zona; sin nada, el monitor "
-      "completo (úsalo solo si de verdad hace falta: es más lento de analizar). Para hacer clic en algo de la imagen: "
-      "x_pantalla = offset_x + x_imagen × scale, y_pantalla = offset_y + y_imagen × scale.",
+      "completo (más lento de analizar). Para hacer clic en algo de la imagen: "
+      "mouse con coords='captura'.",
       {"window": {"type": "string"},
        "x": {"type": "integer"}, "y": {"type": "integer"},
        "width": {"type": "integer"},

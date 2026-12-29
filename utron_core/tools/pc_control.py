@@ -250,7 +250,7 @@ def list_windows():
              "active": active is not None and w._hWnd == active._hWnd} for w in gw.getAllWindows() if w.title.strip()]
 
 
-@tool("window_action", "Gestiona una ventana por (parte de) su título: focus, minimize, maximize, restore, close, move, resize.",
+@tool("window_action", "Gestiona una ventana por (parte de) su título.",
       {"title": {"type": "string"}, "action": {"type": "string", "enum": ["focus", "minimize", "maximize", "restore", "close", "move", "resize"]},
        "x": {"type": "integer"}, "y": {"type": "integer"}, "width": {"type": "integer"}, "height": {"type": "integer"}},
       ["title", "action"],
@@ -323,14 +323,13 @@ def kill_process(pid: int | None = None, name: str | None = None):
 
 
 # ------------------------------------------------------------------ ratón y teclado
-@tool("mouse", "Controla el ratón: move, click, double_click, right_click, drag o scroll. Para pulsar un botón o enlace "
-      "es MEJOR click_element con su texto. Si tomas las coordenadas de lo que ves en una captura, pasa coords='captura' "
-      "y Ultron las convierte a la pantalla (no hagas tú la cuenta).",
+@tool("mouse", "Controla el ratón. Para pulsar un botón o enlace es MEJOR click_element con su texto. Con coordenadas "
+      "sacadas de una captura pasa coords='captura' (no hagas tú la cuenta).",
       {"action": {"type": "string", "enum": ["move", "click", "double_click", "right_click", "drag", "scroll", "position"]},
        "x": {"type": "integer"}, "y": {"type": "integer"}, "to_x": {"type": "integer"}, "to_y": {"type": "integer"},
        "amount": {"type": "integer", "description": "Clics de rueda para scroll (positivo = arriba)."},
        "coords": {"type": "string", "enum": ["pantalla", "captura"],
-                  "description": "'captura' = x,y son posiciones en la imagen de la última captura (se convierten solas)."}},
+                  "description": "'captura' = posiciones en la imagen de la última captura."}},
       ["action"])
 def mouse(action: str, x: int | None = None, y: int | None = None, to_x: int | None = None, to_y: int | None = None,
           amount: int = 3, coords: str = "pantalla"):
@@ -406,8 +405,7 @@ def _focus_target(target: str) -> tuple[bool, str]:
 
 
 @tool("keyboard", "Escribe texto o pulsa teclas/atajos EN UNA VENTANA CONCRETA. Indica window (parte del título); si no, "
-      "se usa la última ventana con la que trabajaste. Ultron la pone al frente y comprueba que es la activa antes de "
-      "escribir. Para abrir una dirección web usa open_app con la URL (no ctrl+L + escribir).",
+      "se usa la última ventana con la que trabajaste. Para abrir una web usa open_app con la URL.",
       {"text": {"type": "string"}, "keys": {"type": "string", "description": "Tecla o combinación separada por '+'."},
        "window": {"type": "string", "description": "Parte del título de la ventana donde escribir."}})
 def keyboard(text: str | None = None, keys: str | None = None, window: str | None = None):

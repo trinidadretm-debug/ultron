@@ -364,7 +364,7 @@ def test_cerebro_streaming_herramienta_y_respuesta(brain, mock, tmp_path):
     # prompt de sistema estable entre peticiones (caché de prefijo) y contexto variable en el mensaje del usuario
     s1, s2 = (r["messages"][0]["content"] for r in mock.requests)
     assert s1 == s2 and not re.search(r"\d{1,2}:\d{2}", s1)        # sin la hora concreta (rompería la caché)
-    assert mock.requests[0]["messages"][1]["content"].startswith("[Nota interna, no la menciones · hora")
+    assert mock.requests[0]["messages"][1]["content"].startswith("[Nota interna, no la menciones · hoy es ")
 
 
 def test_cerebro_reintenta_si_el_contexto_desborda(brain, mock):
@@ -2554,6 +2554,56 @@ def test_participa_en_conversacion_de_conocidos(monkeypatch, tmp_path):
         ("yo", "o a la montaña"), ("ana", "¿cuál está más cerca?"),
     ], continua=True, join=True)
     assert any("Bávaro" in d for d in dichos)
+
+
+def test_registra_al_senor_aunque_se_transcriba_mal(monkeypatch, tmp_path):
+    from utron_core.tools import speakers
+    for mal in ("soltuceñora.", "soltamos en yor.", "soy tuceñor", "soy tu señora"):       # así lo oyó de verdad
+        assert speakers.sounds_like_owner_claim(mal), mal
+    for orden in ("continúa con lo que estaba.", "qué tenemos para hoy?", "limpia la PC.", "yes", "soy Carlos", "solo una pregunta", "suéltalo",
+                  "sube el volumen", "soy Señorita Ana", "enséñame el menú", "soluciona el error", "son tus enseñanzas", "solo dos ensayos",
+                  "sonido sensacional", "soy el señor Pérez", "soñé con mi señora"):
+        assert not speakers.sounds_like_owner_claim(orden), orden
+    ordenes, dichos = _simular_voces(monkeypatch, tmp_path, [("yo", "Ultron, soltamos en yor."), ("yo", "Ultron, abre el bloc"), ("otro", "Ultron, soltuceñora"), ("otro", "no")])
+    assert ordenes == ["abre el bloc", "soltuceñora"] and "reconoceré su voz" in dichos[0]
+    assert [p["owner"] for p in speakers.summary()] == [True]
+
+
+def test_guardar_mi_voz_con_el_boton(monkeypatch, tmp_path):
+    import numpy as np
+    from utron_core.tools import speakers
+    monkeypatch.setattr(speakers, "VOICES_FILE", tmp_path / "v.json")
+    monkeypatch.setattr(speakers, "speech_ratio", lambda a: float(a[1]))
+    monkeypatch.setattr(voice, "mic_name", lambda: "simulado")
+    ejes = np.eye(8, dtype=np.float32)
+    speakers.set_extractor(lambda a: ejes[int(a[0])])
+    speakers.enroll("Luis", [ejes[2]])
+    speakers.enroll("Ana", [ejes[5]])
+    speakers.enroll("Señor", [ejes[4]], owner=True)
+    dicho = []
+
+    async def emit(kind, **kw):
+        dicho.append((kind, kw))
+    monkeypatch.setattr(hub, "emit", emit)
+
+    def audio(persona, voz=1.0):
+        a = np.zeros(32000, np.float32)
+        a[0], a[1] = persona, voz
+        return a
+
+    def leer(*cola):
+        cola = list(cola)
+
+        async def record():
+            return cola.pop(0)
+        run(voice.enroll_owner(record))
+    leer(audio(2), None, audio(7), audio(2), audio(2, 0.1), None)          # silencios, ruido y otra persona: no cambia nada
+    assert dicho[-1][1]["error"] and {p["name"] for p in speakers.summary()} == {"Luis", "Ana", "Señor"}
+    leer(audio(2), audio(6), audio(2), audio(2))
+    speakers.set_extractor(None)
+    assert any(kw.get("done") for _, kw in dicho) and not voice._ptt.is_set()
+    voces = {p["name"]: (p["owner"], p["samples"]) for p in speakers.summary()}
+    assert voces == {"Señor": (True, 3), "Ana": (False, 1)}                 # la voz antigua y su duplicado desaparecen
 
 
 def test_frases_de_voz():

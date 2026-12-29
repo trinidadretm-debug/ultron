@@ -325,9 +325,8 @@ _PS_WRITE_MSG = ("Comando bloqueado: reescribe archivos de código con PowerShel
 
 @tool("run_command",
       "Ejecuta un comando en una terminal de Windows (PowerShell por defecto, PowerShell 7 'pwsh' o CMD) y devuelve "
-      "stdout, stderr y código de salida; la salida se ve en vivo en el HUD. Úsalo para instalar paquetes (pip, npm, winget), "
-      "compilar, consultar el sistema, git, etc. Con admin=true se ejecuta como administrador (aviso UAC). "
-      "Los comandos destructivos y los de administrador piden confirmación al señor automáticamente.",
+      "stdout, stderr y código de salida. Úsalo para instalar paquetes (pip, npm, winget), compilar, consultar el "
+      "sistema, git, etc. Los comandos destructivos y los de administrador piden confirmación al señor solos.",
       {"command": {"type": "string"},
        "shell": {"type": "string", "enum": ["powershell", "pwsh", "cmd"]},
        "cwd": {"type": "string"},
@@ -360,9 +359,8 @@ def _terminal_guard(a: dict) -> str | None:
 
 
 @tool("open_terminal",
-      "Abre una terminal VISIBLE de Windows para el señor (Windows Terminal si está instalado, si no PowerShell o CMD), "
-      "en una carpeta y opcionalmente ejecutando un comando que queda a la vista (útil para servidores, procesos largos "
-      "o cuando el señor quiere interactuar). Abrirla vacía no pide permiso; con comando o como administrador, sí.",
+      "Abre una terminal VISIBLE de Windows para el señor, en una carpeta y opcionalmente con un comando que queda a la "
+      "vista (servidores, procesos largos o cuando él quiere interactuar).",
       {"shell": {"type": "string", "enum": ["powershell", "pwsh", "cmd", "wt"], "description": "Tipo de terminal (por defecto la mejor disponible)."},
        "cwd": {"type": "string"},
        "command": {"type": "string", "description": "Comando opcional a ejecutar dentro (la ventana queda abierta)."},
@@ -451,8 +449,7 @@ def find_php() -> str | None:
 
 @tool("start_web_server",
       "Arranca un servidor web local para PROBAR un proyecto en el navegador (PHP con 'php -S', o estático) en un puerto "
-      "libre y devuelve la URL. Úsalo cuando el señor quiera ver o probar una web. NUNCA uses los puertos 8080 "
-      "(tu motor neuronal) ni 47800 (tu interfaz): ahí no está su proyecto.",
+      "libre y devuelve la URL. Úsalo cuando el señor quiera ver o probar una web. ",
       {"path": {"type": "string"},
        "port": {"type": "integer", "description": "Puerto preferido (por defecto 8000; si está ocupado se usa otro)."},
        "open_page": {"type": "string", "description": "Página a abrir en el navegador, p. ej. 'contacto.html' (opcional)."}},

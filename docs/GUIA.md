@@ -29,7 +29,7 @@ No hace falta instalar Python, CUDA Toolkit ni llama.cpp: van en el instalador. 
 3. El instalador no está firmado, así que Windows puede mostrar «Windows protegió su PC». Compruebe primero que el SHA-256 coincide con el publicado en la Release:
 
    ```powershell
-   Get-FileHash .\Ultron-Setup-1.0.56.exe
+   Get-FileHash .\Ultron-Setup-1.0.61.exe
    ```
 
    Si coincide, pulse **Más información → Ejecutar de todas formas**.
@@ -69,6 +69,9 @@ Ejemplos:
 - «Crea una página web con un formulario de contacto»
 - «Revisa el proyecto de la carpeta tienda y corrige los errores»
 - «Busca las noticias de hoy»
+- «Redacta en Word una carta de renuncia y guárdala», «corrige este documento», «tradúcelo al inglés»
+- «Haz una hoja de Excel con mis gastos y un gráfico», «añade una columna con el porcentaje»
+- «Prepara una presentación de PowerPoint de cinco diapositivas sobre…»
 - «Lee mis correos» (abre Gmail, con su sesión ya iniciada en el navegador, o Aurora Mail)
 - «Busca una habilidad para rellenar formularios PDF» (pide permiso antes de instalarla)
 - «Mira mi pantalla y dime qué error sale»
@@ -82,7 +85,7 @@ El código que escribe aparece en vivo a la derecha. Los proyectos se guardan en
 - Con **VOZ CONTINUA** sigue escuchando tras responder, sin repetir su nombre.
 - El botón del micrófono sirve para dictar una sola orden.
 - La voz, el efecto, el tono y la velocidad se cambian en **⚙ → VOZ**.
-- Diga **«Ultron, soy tu señor»** para que aprenda su voz. Las huellas de voz se guardan solo en su equipo.
+- Diga **«Ultron, soy tu señor»** para que aprenda su voz, o use ⚙ → VOZ → **GUARDAR MI VOZ** y lea tres frases (lo más seguro si no le entiende bien). Las huellas de voz se guardan solo en su equipo.
 
 La primera vez, el reconocimiento de voz puede tardar porque descarga su modelo.
 
@@ -137,3 +140,20 @@ Si no lo resuelve, abra un [issue](https://github.com/trinidadretm-debug/ultron/
 ## 10. Actualizar y desinstalar
 
 Para actualizar, cierre Ultron e instale la versión nueva encima: se conservan los ajustes y la memoria. Para quitarlo, use **Desinstalar Ultron** en el menú Inicio.
+
+## Documentos, hojas y presentaciones de Google
+
+Ultron puede crear, leer, corregir, traducir y modificar archivos de Google. Solo ve los que él crea o los que usted elige en el selector de Google; el resto de su Drive, no. La contraseña se escribe en la página de Google y Ultron nunca la ve.
+
+Preparación (una sola vez, gratis):
+
+1. En [console.cloud.google.com](https://console.cloud.google.com) cree un proyecto, por ejemplo «Ultron».
+2. En «APIs y servicios → Biblioteca» habilite Google Drive API, Google Docs API, Google Sheets API, Google Slides API y Google Picker API.
+3. En «Google Auth Platform» pulse «Comenzar»: nombre «Ultron», su correo y público «Externo».
+4. En «Público» pulse «Publicar aplicación». Si se queda «En prueba», Google corta el permiso cada 7 días.
+5. En «Clientes → Crear cliente» elija «App de escritorio» y descargue el JSON.
+6. En Ultron: ⚙ → GOOGLE → ELEGIR CREDENCIAL, y después CONECTAR.
+
+Ejemplos: «crea un documento de Google con el acta de la reunión», «en mi hoja de Google Gastos añade una columna con el IVA», «traduce esta presentación al inglés: (enlace)».
+
+Crear hojas y presentaciones de Google necesita tener Excel y PowerPoint en el equipo. Los cambios se deshacen en Google con Archivo → Historial de versiones. Para quitar el acceso: ⚙ → GOOGLE → DESCONECTAR.

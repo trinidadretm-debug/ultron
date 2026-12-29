@@ -1,5 +1,20 @@
 # Historial de versiones de Ultron
 
+## 1.0.61 — 28/12/2026
+- Voz: botón GUARDAR MI VOZ (⚙ → VOZ), registro del señor aunque la frase se oiga mal y transcripción más precisa.
+
+## 1.0.60 — 28/12/2026
+- Conexión con Google: crear, leer, corregir, traducir y modificar Documentos, Hojas y Presentaciones de Google (⚙ → GOOGLE), solo con los archivos que usted elija.
+
+## 1.0.59 — 28/12/2026
+- Crea, corrige, traduce y modifica hojas de Excel (con fórmulas y gráficos) y presentaciones de PowerPoint, además de Word. Habilidades incluidas para documentos, hojas y presentaciones.
+
+## 1.0.58 — 28/12/2026
+- Word: redacta documentos a la vista del señor y corrige, traduce o modifica los que ya existen conservando su formato; read_file lee .docx. El aviso de gráfica ocupada ya no confunde la ventana de Ultron con otro programa
+
+## 1.0.57 — 28/12/2026
+- Corregida la fecha: al retomar una conversación de otro día, Ultron ya no toma aquel día por el de hoy
+
 ## 1.0.56 — 27/12/2026
 - Avisa en pantalla y por voz cuando otro programa ocupa la tarjeta gráfica y por eso el modelo local responde lento
 

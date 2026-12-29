@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from .. import config
+from ..core import google
 from ..core.events import hub
 from . import tool
 from .terminal import run
@@ -21,6 +22,8 @@ IGNORED_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", 
 def _short(p) -> str:
     """Solo el nombre del archivo o carpeta (para el registro y la voz: «Creando pagos.php»)."""
     s = str(p or "").rstrip("\\/")
+    if google.is_ref(s):
+        return google.split_ref(s)[0] or "archivo de Google"
     return Path(s).name or s or "archivo"
 
 
@@ -46,12 +49,30 @@ def _show(path: Path, content: str, kind: str = "file") -> None:
       {"path": {"type": "string"}, "start_line": {"type": "integer"}, "end_line": {"type": "integer"}}, ["path"],
       state="coding", describe=lambda a: f"Leyendo {_short(a.get('path'))}")
 def read_file(path: str, start_line: int = 1, end_line: int | None = None):
+    if google.is_ref(path):
+        from .google_docs import read
+        got = read(path)
+        if isinstance(got, dict):
+            return got
+        lines = got[1].splitlines()
+        sel = lines[max(0, start_line - 1): end_line or len(lines)]
+        return {"file": got[0], "total_lines": len(lines), "content": "\n".join(sel)}
     p = _path(path)
     if not p.exists():
         import difflib
         near = difflib.get_close_matches(p.name, [f.name for f in p.parent.glob("*")] if p.parent.exists() else [], n=4, cutoff=0.5)
         return {"error": f"No existe el archivo {p}." + (f" ¿Quizá: {', '.join(near)}?" if near else "")}
-    text = p.read_text(encoding="utf-8", errors="replace")
+    if p.suffix.lower() in (".docx", ".docm"):
+        from .word_edit import plain
+        text = plain(p)
+    elif p.suffix.lower() in (".xlsx", ".xlsm"):
+        from .excel_edit import plain
+        text = plain(p)
+    elif p.suffix.lower() in (".pptx", ".pptm"):
+        from .ppt_edit import plain
+        text = plain(p)
+    else:
+        text = p.read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
     sel = lines[max(0, start_line - 1): end_line or len(lines)]
     _show(p, "\n".join(sel), "read")
@@ -329,6 +350,9 @@ def replace_lines(path: str, start_line: int, end_line: int, new_text: str = "")
 @tool("list_dir", "Lista el árbol de un directorio (ignora node_modules, .git, venv...).",
       {"path": {"type": "string"}, "depth": {"type": "integer", "description": "Profundidad, por defecto 2."}}, ["path"], state="coding")
 def list_dir(path: str, depth: int = 2):
+    if google.is_ref(path):
+        from .google_docs import listing
+        return listing(path)
     root = _path(path)
     if not root.exists():
         return {"error": f"La carpeta {root} no existe (todavía). Créala escribiendo su primer archivo con write_file."}

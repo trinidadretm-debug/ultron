@@ -137,7 +137,9 @@ def load() -> list[dict]:
 
 def save(voices: list[dict]) -> None:
     VOICES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    VOICES_FILE.write_text(json.dumps(voices, ensure_ascii=False), encoding="utf-8")
+    tmp = VOICES_FILE.with_suffix(".tmp")                          # de una vez: quien lea a la vez nunca ve la lista a medias
+    tmp.write_text(json.dumps(voices, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(VOICES_FILE)
 
 
 def summary() -> list[dict]:
@@ -174,9 +176,10 @@ def same_speaker(emb, prof: dict | None) -> bool:
     return prof is not None and emb is not None and _score(emb, prof) >= threshold() * 0.9
 
 
-def enroll(name: str, embs: list, owner: bool = False) -> dict:
-    """Guarda (o amplía) la voz de una persona. owner=True: es la voz del señor (solo puede haber una)."""
-    voices = load()
+def enroll(name: str, embs: list, owner: bool = False, replace: bool = False) -> dict:
+    """Guarda (o amplía) la voz de una persona. owner=True: es la voz del señor (solo puede haber una);
+    replace=True: la nueva sustituye a la que hubiera."""
+    voices = [v for v in load() if not (replace and v.get("owner"))]
     name = (name or "").strip()[:40] or "Desconocido"
     if owner:
         for v in voices:
@@ -233,6 +236,23 @@ _NOT_NAMES = {"tu", "su", "el", "la", "yo", "un", "una", "de", "señor", "senor"
 
 def is_owner_claim(text: str) -> bool:
     return bool(_OWNER_RX.search(text or ""))
+
+
+def _sound(text: str) -> str:
+    """Cómo suena, más o menos, en español latino: sin espacios, tildes ni letras que se confunden."""
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", (text or "").lower()) if c.isalpha())
+    for a, b in (("ny", "n"), ("ll", "y"), ("ce", "se"), ("ci", "si"), ("z", "s"), ("h", ""), ("v", "b"), ("i", "y")):
+        t = t.replace(a, b)
+    return t
+
+
+def sounds_like_owner_claim(text: str) -> bool:
+    """«soltuceñora», «soltamos en yor»: así oye a veces el reconocimiento «soy tu señor». Solo se usa si aún no hay voz del señor."""
+    from difflib import SequenceMatcher
+    t = _sound(text)
+    return len(text.split()) <= 5 and t.startswith("so") and "sen" in t and any(
+        SequenceMatcher(None, t, _sound(p), autojunk=False).ratio() >= 0.72 for p in ("soy tu señor", "soy su señor"))
 
 
 def strip_owner_claim(text: str) -> str:

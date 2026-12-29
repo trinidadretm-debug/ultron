@@ -86,7 +86,7 @@ def profile_for(e) -> dict:
 TRUNCATED_NOTE = ("[Nota del sistema: tu última llamada a herramienta se cortó porque el contenido era demasiado largo "
                   "para una sola respuesta y no se guardó nada. Escribe por partes: máximo ~400 líneas por llamada. "
                   "Primera parte con write_file y el resto con append_file en llamadas sucesivas; separa CSS y JS en "
-                  "archivos propios. Continúa la tarea sin disculparte.]")
+                  "archivos propios. Un documento de Office, con office_create y append=true. Continúa la tarea sin disculparte.]")
 
 
 _ID_USE_RX = re.compile(r"""getElementById\(\s*['"]([\w-]+)['"]|querySelector(?:All)?\(\s*['"]#([\w-]+)['"]""")
@@ -1315,7 +1315,7 @@ class NeuralRouter:
                 pass
             fixed = lenient_json(raw)
             complete = raw.rstrip().endswith("}")       # un archivo cortado no se da por completo: se trocea abajo
-            if fixed is not None and (fn["name"] not in ("write_file", "append_file") or ("content" in fixed and complete)):
+            if fixed is not None and (fn["name"] not in ("write_file", "append_file", "office_create") or ("content" in fixed and complete)):
                 fn["arguments"] = json.dumps(fixed, ensure_ascii=False)
                 log.info("Argumentos de %s reparados (JSON mal formado)", fn["name"])
                 out.append(c)
@@ -1790,6 +1790,32 @@ class NeuralRouter:
             return ""
         return text[:400]
 
+    async def ask(self, system: str, user: str, max_tokens: int = 1500) -> str:
+        """Pregunta suelta al motor activo (sin herramientas ni historial). Una orden nueva la corta: InterruptedError."""
+        e = self.active
+        if not e:
+            raise RuntimeError("No hay ningún motor en línea")
+        body: dict[str, Any] = {"model": e.model or "default", "stream": False, "temperature": 0.2, "max_tokens": max_tokens,
+                                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if e.key == "ik_llama":
+            body.update(await self._no_think(e))
+        else:
+            body["max_tokens"] += 2000                 # otros motores pueden razonar antes de contestar
+        headers = {"Authorization": f"Bearer {e.api_key}", **e.extra_headers}
+        job = asyncio.create_task(self._client.post(f"{e.base_url.rstrip('/')}/chat/completions", json=body, headers=headers, timeout=600))
+        try:
+            while not job.done():
+                await asyncio.wait({job}, timeout=0.3)
+                if self._abort:
+                    raise InterruptedError
+        finally:
+            if not job.done():
+                job.cancel()                           # al cerrar la conexión el motor deja de generar
+        r = job.result()
+        r.raise_for_status()
+        text = r.json()["choices"][0]["message"].get("content") or ""
+        return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+
     async def _no_think(self, e: Engine) -> dict:
         """Parámetros para que el motor local responda sin razonar.
 
@@ -2119,7 +2145,7 @@ def parse_text_tool_calls(text: str) -> list[dict]:
 
 
 _ESC = {'"': '"', "\\": "\\", "/": "/", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
-_LIVE_KEYS = {"write_file": "content", "append_file": "content", "edit_file": "new_text"}
+_LIVE_KEYS = {"write_file": "content", "append_file": "content", "edit_file": "new_text", "office_create": "content"}
 
 
 def _compact_tool_calls(m: dict) -> dict:

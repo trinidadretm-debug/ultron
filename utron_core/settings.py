@@ -54,6 +54,12 @@ DEFAULTS: dict[str, Any] = {
         "speaker_threshold": 55,  # 0-100: parecido mínimo para reconocer una voz (más alto = más estricto)
         "join_talk": False,       # con voz continua: participar en conversaciones entre personas conocidas
     },
+    "google": {
+        "client_id": "",          # credencial del señor en Google Cloud (App de escritorio)
+        "client_secret": "",      # cifrada con DPAPI
+        "refresh": "",            # llave de acceso, cifrada con DPAPI; vacía = sin conectar
+        "account": "",            # correo de la cuenta conectada, para enseñarlo en ⚙
+    },
     "movil": {
         "enabled": False,         # modo móvil por Tailscale (solo los dispositivos del señor, vinculados con PIN)
         "port": 8443,             # puerto HTTPS en la red privada (https://<pc>.<red>.ts.net:8443/m)

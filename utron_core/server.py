@@ -418,6 +418,21 @@ async def _memory_op(kind: str, msg: dict, ws) -> None:
     await hub.emit("memory", count=memory.count())
 
 
+async def _google(kind: str, msg: dict) -> dict:
+    """⚙ → GOOGLE: credencial, conectar y desconectar (solo desde el PC)."""
+    from .core import google
+    try:
+        if kind == "google_credential":
+            return {**google.info(), **await asyncio.to_thread(google.save_credential, str(msg.get("text") or "")[:20000])}
+        if kind == "google_connect":
+            await asyncio.to_thread(google.authorize)
+        elif kind == "google_disconnect":
+            return await asyncio.to_thread(google.disconnect)
+        return google.info()
+    except google.GoogleError as e:
+        return {**google.info(), "error": str(e)}
+
+
 async def _reply_type(kind: str, coro, ws) -> None:
     """Respuesta de una petición lenta (red) a la pestaña que la pidió."""
     try:
@@ -629,6 +644,8 @@ async def ws_endpoint(ws: WebSocket):
             # ---- general ----
             elif kind == "general_get":
                 await _send_general()
+            elif kind in ("google_get", "google_credential", "google_connect", "google_disconnect"):
+                _spawn(_reply_type("google_status", _google(kind, msg), ws))
             elif kind == "cloud_get":
                 from .core import cloud
                 await ws.send_text(json.dumps({"type": "cloud_settings", **cloud.info()}, ensure_ascii=False))
@@ -675,6 +692,8 @@ async def ws_endpoint(ws: WebSocket):
                                         "natural": "Voz natural activada, señor.",
                                         "mayordomo": "A su servicio, señor. Voz de mayordomo activada.",
                                         "dalia": "Hola, señor. Voz de Dalia activada. Estoy lista para ayudarle."}[pid]))
+            elif kind == "voice_enroll":
+                _spawn(voice.enroll_owner())
             elif kind == "voice_forget":
                 from .tools import speakers
                 speakers.forget(msg.get("name", ""))

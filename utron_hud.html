@@ -313,7 +313,7 @@ input[type=range]{accent-color:var(--acc);width:100%}
 <!-- ================= CONFIGURACIÓN ================= -->
 <div id="cfg"><div class="panel box"><span class="c1"></span><span class="c2"></span>
   <div class="ptitle">⚙ CONFIGURACIÓN DEL NÚCLEO
-    <span><button data-tab="eng" class="on">MOTOR LLAMA.CPP</button><button data-tab="voz">VOZ</button><button data-tab="lib">BIBLIOTECA</button><button data-tab="nube">NUBE (API)</button><button data-tab="movil">MÓVIL</button><button data-tab="mem">MEMORIA</button><button data-tab="gen">GENERAL</button><button id="cfgClose">✕</button></span>
+    <span><button data-tab="eng" class="on">MOTOR LLAMA.CPP</button><button data-tab="voz">VOZ</button><button data-tab="lib">BIBLIOTECA</button><button data-tab="nube">NUBE (API)</button><button data-tab="goo">GOOGLE</button><button data-tab="movil">MÓVIL</button><button data-tab="mem">MEMORIA</button><button data-tab="gen">GENERAL</button><button id="cfgClose">✕</button></span>
   </div>
   <div id="cfgOff">El panel de configuración necesita el núcleo en marcha.<br>Ejecute <code style="color:#00FF88">python -m utron_core</code> o <code style="color:#00FF88">Ultron.bat</code>.</div>
 
@@ -376,7 +376,8 @@ input[type=range]{accent-color:var(--acc);width:100%}
     <div class="frow">PARTICIPAR <span style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="vJoin"> <small>con voz continua, aporta sugerencias si dos personas conocidas conversan</small></span><span></span></div>
     <div class="frow">EXIGENCIA <span style="display:flex;gap:10px;align-items:center"><input type="range" id="vThr" min="35" max="85"><b id="vThrV" style="width:40px"></b></span><span></span></div>
     <div id="vPeople" class="hint"></div>
-    <p class="hint">Diga «Ultron, soy tu señor» para que guarde su voz. A una voz desconocida le preguntará su nombre. Las huellas de voz se guardan solo en este equipo.</p>
+    <div class="frow">MI VOZ<span class="hint" id="vEnr" style="flex:1">Lea tres frases cortas y Ultron le reconocerá como su señor.</span><button class="btn pri" id="vMine">GUARDAR MI VOZ</button></div>
+    <p class="hint">También puede decir «Ultron, soy tu señor». A una voz desconocida le preguntará su nombre. Las huellas de voz se guardan solo en este equipo.</p>
   </div>
 
   <div class="body" id="tabNube" style="display:none">
@@ -388,6 +389,23 @@ input[type=range]{accent-color:var(--acc);width:100%}
     <div class="frow">MODELO<select class="fsel" id="cModel"><option value="">— cargue los modelos —</option></select><button class="btn" id="cLoad">CARGAR MODELOS</button></div>
     <div class="frow">FILTRAR<input class="fin" id="cFilter" placeholder="escriba para filtrar la lista (p. ej. claude, gpt, gemini, llama)" spellcheck="false"><span></span></div>
     <p class="hint" id="cInfo"></p>
+  </div>
+
+  <div class="body" id="tabGoo" style="display:none">
+    <p class="hint" id="gStat">Consultando…</p>
+    <div class="frow">CREDENCIAL<span class="hint" style="flex:1">El archivo .json que se descarga de Google Cloud (pasos abajo). Se guarda cifrada en este equipo.</span><button class="btn" id="gFile">ELEGIR CREDENCIAL</button><input type="file" id="gInput" accept=".json,application/json" style="display:none"></div>
+    <div class="frow">CUENTA<span class="hint" style="flex:1">Inicia sesión en la página de Google, en su navegador: Ultron nunca ve su contraseña.</span><button class="btn pri" id="gConn">CONECTAR</button></div>
+    <p class="hint">Ultron solo puede usar los archivos que él crea o que usted elige en el selector de Google; el resto de su Drive no lo ve.</p>
+    <details class="hint"><summary style="cursor:pointer">PASOS PARA OBTENER LA CREDENCIAL (una sola vez, gratis)</summary>
+      <ol style="line-height:1.7;padding-left:20px">
+        <li>Entre en <b>console.cloud.google.com</b> con su cuenta y cree un proyecto, por ejemplo «Ultron».</li>
+        <li>En «APIs y servicios → Biblioteca» habilite cinco: <b>Google Drive API, Google Docs API, Google Sheets API, Google Slides API y Google Picker API</b>.</li>
+        <li>En «Google Auth Platform» pulse «Comenzar»: nombre «Ultron», su correo y público <b>Externo</b>.</li>
+        <li>En «Público» pulse <b>«Publicar aplicación»</b>. Si se queda «En prueba», Google corta el permiso cada 7 días.</li>
+        <li>En «Clientes → Crear cliente» elija <b>App de escritorio</b>, créelo y <b>descargue el JSON</b>.</li>
+        <li>Aquí: ELEGIR CREDENCIAL, seleccione ese archivo y pulse CONECTAR. Después puede borrar el archivo descargado.</li>
+      </ol></details>
+    <p class="hint" id="gInfo"></p>
   </div>
 
   <div class="body" id="tabMem" style="display:none">
@@ -438,6 +456,7 @@ input[type=range]{accent-color:var(--acc);width:100%}
     <span id="actMem" style="display:none;gap:8px"></span>
     <span id="actLib" style="display:none;gap:8px"></span>
     <span id="actMovil" style="display:none;gap:8px"></span>
+    <span id="actGoo" style="display:none;gap:8px"><button class="btn warn" id="gOff">DESCONECTAR</button></span>
     <span id="actNube" style="display:none;gap:8px"><button class="btn warn" id="cClear">BORRAR CLAVE</button><button class="btn" id="cTest">PROBAR</button><button class="btn pri" id="cSave">GUARDAR</button></span>
     <span id="actVoz" style="display:none;gap:8px"><button class="btn" id="vTest">PROBAR VOZ</button><button class="btn pri" id="vSave">GUARDAR</button></span>
   </div>
@@ -900,6 +919,8 @@ function handle(m){
       $("vocState").title = m.mic ? "Micrófono: "+m.mic : "Conecte un micrófono: Ultron lo detectará solo";
       break;
     case "cloud_settings": renderCloud(m); break;
+    case "voice_enroll": renderEnroll(m); break;
+    case "google_status": renderGoogle(m); break;
     case "mem_status": renderMem(m); break;
     case "mem_result":
       renderMem(m.status);
@@ -1021,6 +1042,22 @@ cmd.addEventListener("input",autoGrow);
 cmd.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit();}});
 $("send").onclick=()=>submit();
 
+/* --- cuenta de Google (⚙ → GOOGLE) --- */
+function renderGoogle(m){
+  if("ready" in m){
+    $("gStat").textContent=m.connected?"Conectado"+(m.account?" como "+m.account:"")+". Pídale, por ejemplo: «crea un documento de Google con…».":m.ready?"Credencial guardada. Falta conectar su cuenta.":"Sin preparar: siga los pasos de abajo.";
+    $("gConn").disabled=!m.ready; $("gConn").textContent=m.connected?"CAMBIAR DE CUENTA":"CONECTAR"; $("gOff").disabled=!m.connected;
+  }
+  const t=m.error||m.aviso||""; $("gInfo").textContent=t; $("gInfo").style.color=m.error?"#FF2A55":"";
+}
+$("gFile").onclick=()=>$("gInput").click();
+$("gInput").onchange=async()=>{const f=$("gInput").files[0]; $("gInput").value=""; if(!f)return;
+  if(f.size>20000){renderGoogle({error:"Ese archivo no es la credencial de Google."});return;}
+  $("gInfo").textContent="Guardando…"; send({type:"google_credential",text:await f.text()});};
+$("gConn").onclick=()=>{$("gInfo").style.color="";$("gInfo").textContent="Siga los pasos en la página de Google que se abrió en su navegador…";send({type:"google_connect"});};
+$("gOff").onclick=()=>{$("gInfo").textContent="Desconectando…";send({type:"google_disconnect"});};
+document.querySelector('#cfg [data-tab="goo"]').addEventListener("click",()=>{if(online)send({type:"google_get"});});
+
 /* --- motor en la nube (⚙ → NUBE) --- */
 let cloud=null, cloudModels=[];
 function renderCloud(m){
@@ -1141,7 +1178,7 @@ let llm=null, selModel="", cfgTab="eng";
 function openCfg(){
   $("cfg").classList.add("show");
   $("cfgOff").style.display=online?"none":"block";
-  const TABS={eng:["tabEng","actEng"],voz:["tabVoz","actVoz"],nube:["tabNube","actNube"],mem:["tabMem","actMem"],gen:["tabGen","actGen"],lib:["tabLib","actLib"],movil:["tabMovil","actMovil"]};
+  const TABS={eng:["tabEng","actEng"],voz:["tabVoz","actVoz"],nube:["tabNube","actNube"],goo:["tabGoo","actGoo"],mem:["tabMem","actMem"],gen:["tabGen","actGen"],lib:["tabLib","actLib"],movil:["tabMovil","actMovil"]};
   for(const k in TABS){const on=online&&cfgTab===k;$(TABS[k][0]).style.display=on?"flex":"none";$(TABS[k][1]).style.display=on?"flex":"none";}
   if(online){send({type:"llm_get"});send({type:"voice_get"});send({type:"general_get"});send({type:"cloud_get"});send({type:"mem_get"});}
 }
@@ -1318,6 +1355,8 @@ $("voiceSel").onchange=e=>{
   if(!online){addLine("err","✖ Núcleo desconectado: no se puede cambiar la voz.");return;}
   send({type:"voice_preset",id:e.target.value}); sys("VOZ → "+e.target.selectedOptions[0].text.replace("VOZ: ",""));
 };
+$("vMine").onclick=()=>{if(!online)return;$("vMine").disabled=true;$("vEnr").textContent="Preparando el micrófono…";send({type:"voice_enroll"});};
+function renderEnroll(m){$("vEnr").textContent=m.text;$("vEnr").style.color=m.error?"#FF2A55":"var(--cyan,#00F0FF)";$("vMine").disabled=!(m.done||m.error);}
 function syncV(){$("vThrV").textContent=$("vThr").value;$("vIntV").textContent=$("vInt").value+"%";$("vPitchV").textContent=$("vPitch").value;$("vRateV").textContent=$("vRate").value;}
 ["vInt","vPitch","vRate","vThr"].forEach(id=>$(id).oninput=syncV);
 function voiceForm(){return{edge_voice:$("vVoice").value,effect:$("vFx").value,intensity:+$("vInt").value,pitch:+$("vPitch").value,rate:+$("vRate").value,speaker_id:$("vSpk").checked,join_talk:$("vJoin").checked,speaker_threshold:+$("vThr").value};}

@@ -564,7 +564,7 @@ def _transcribe(audio) -> str:
     vad = os.getenv("UTRON_WHISPER_VAD", "suave")
     kw = {"vad_filter": False} if vad == "no" else {
         "vad_filter": True, "vad_parameters": {"threshold": 0.25, "min_speech_duration_ms": 120, "speech_pad_ms": 400}}
-    segments, _ = _model().transcribe(audio, language="es", beam_size=1, condition_on_previous_text=False,
+    segments, _ = _model().transcribe(audio, language="es", beam_size=5, condition_on_previous_text=False,
                                       initial_prompt="Ultron, asistente. Órdenes para Windows, programación y búsqueda.", **kw)
     # Whisper «inventa» frases con ruido (las despedidas de YouTube): se descartan los segmentos sin voz real
     keep = [s.text for s in segments
@@ -675,6 +675,47 @@ async def listen_once(on_text: Callable[[str], Awaitable[None]]) -> None:
     _ptt.set()
     try:
         await _listen_once(on_text)
+    finally:
+        _ptt.clear()
+
+
+ENROLL_PHRASES = ("Ultron, soy tu señor y esta es mi voz.", "Ultron, abre la carpeta de mis proyectos, por favor.",
+                  "Ultron, ¿qué tenemos para hoy? Dame las noticias.")
+
+
+async def enroll_owner(record=None) -> None:
+    """⚙ → VOZ → GUARDAR MI VOZ: el señor lee tres frases. No depende de que se transcriban bien, solo de cómo suenan."""
+    from . import speakers
+    say = lambda text, **kw: hub.emit("voice_enroll", text=text, **kw)
+    if not speakers.available() or not mic_name():
+        return await say("No hay micrófono o el reconocimiento de voces no está instalado.", error=True)
+    if _ptt.is_set():
+        return await say("Ya estoy escuchando por el botón del micrófono; inténtelo al terminar.", error=True)
+    record = record or (lambda: asyncio.to_thread(_record_utterance, 12, 1.0, 0.012, 10))
+    _ptt.set()
+    _stop_listen.clear()
+    embs, fails = [], 0
+    try:
+        speaker.stop()
+        await speaker.wait_idle()
+        while len(embs) < len(ENROLL_PHRASES):
+            again = "No le oí bien. Otra vez, más cerca del micrófono. " if fails else ""
+            await say(f"{again}Lea en voz alta ({len(embs) + 1} de {len(ENROLL_PHRASES)}): «{ENROLL_PHRASES[len(embs)]}»")
+            audio = await record()
+            spoken = 0 if audio is None else len(audio) / 16000 * await asyncio.to_thread(speakers.speech_ratio, audio)
+            emb = await asyncio.to_thread(speakers.embed, audio) if spoken >= 1 else None
+            if emb is None or (embs and max(float(emb @ e) for e in embs) < 0.35):      # silencio, ruido u otra persona
+                fails += 1
+                if fails >= 4:
+                    return await say("No conseguí oírle con claridad; no cambié nada. Revise el micrófono y que no haya otra voz de fondo.", error=True)
+                continue
+            embs.append(emb)
+        await asyncio.to_thread(speakers.enroll, "Señor", embs, True, True)
+        await say("Listo, señor: ya reconozco su voz.", done=True)
+        await hub.emit("voice_settings", **voice_info())
+    except Exception as e:
+        log.warning("No se pudo guardar la voz: %s", e)
+        await say(f"No se pudo usar el micrófono: {e}", error=True)
     finally:
         _ptt.clear()
 
@@ -791,11 +832,15 @@ async def _resolve_speaker(order: str, emb, record, transcribe):
         await asyncio.to_thread(speakers.learn, prof, emb)
         return order, prof
     owner = await asyncio.to_thread(speakers.has_owner)
+    if not owner and speakers.sounds_like_owner_claim(order):
+        prof = await asyncio.to_thread(speakers.enroll, "Señor", [emb], True)
+        await speak("Entendido, señor. Desde ahora reconoceré su voz.")
+        return "", prof
     if not owner:
         # aún no hay voz del señor: se le trata como el señor (no se pregunta a nadie) y se le sugiere registrarse una vez
         if not _UNKNOWN_ASKED.get("hint"):
             _UNKNOWN_ASKED["hint"] = 1
-            await hub.action("Para que reconozca su voz, diga: «Ultron, soy tu señor»")
+            await hub.action("Para que reconozca su voz: ⚙ → VOZ → GUARDAR MI VOZ, o diga «Ultron, soy tu señor»")
         return order, None
     # voz desconocida: se pregunta el nombre (como mucho una vez por minuto, para no insistir con ruido de fondo)
     if time.monotonic() - _UNKNOWN_ASKED.get("t", 0) < 60:

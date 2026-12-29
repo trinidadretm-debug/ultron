@@ -70,6 +70,8 @@ def rival(own: set[int]) -> tuple[int, str] | None:
             p = psutil.Process(pid)
             exe = p.exe()
             script = next((a for a in p.cmdline()[1:] if re.search(r"\.(py|js|jar|mjs)$", a, re.I)), "")
+            if "webview2" in exe.lower():             # la ventana de otra aplicación: se nombra la aplicación
+                exe = next((x.exe() for x in p.parents() if "webview2" not in x.name().lower()), exe)
         except Exception:                             # de otro usuario, o ya cerrado
             pass
         return pid, friendly(name, exe, script)
@@ -113,4 +115,9 @@ def own_pids() -> set[int]:
     pids = {os.getpid()}
     if manager.proc:
         pids.add(manager.proc.pid)
+    try:                                              # la ventana de Ultron la dibuja WebView2 en procesos hijos
+        import psutil
+        pids.update(c.pid for c in psutil.Process().children(recursive=True))
+    except Exception:
+        pass
     return pids

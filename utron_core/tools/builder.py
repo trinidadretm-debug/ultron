@@ -338,7 +338,7 @@ def _install_label(a: dict) -> str:
 @tool("install_tool",
       "Instala en el equipo una herramienta que falta para completar la tarea (python, node, dotnet, go, cargo, java, "
       "mvn, gradle, flutter, cmake, gcc, php, android-sdk, o cualquier paquete de winget con winget_id). Pide "
-      "confirmación al señor con un aviso y, al terminar, la deja lista para usar sin reiniciar. Para librerías de un "
+      "confirmación al señor. Para librerías de un "
       "proyecto usa run_command con pip install / npm install.",
       {"tool": {"type": "string"},
        "winget_id": {"type": "string", "description": "Opcional: id exacto de winget si no es una de las conocidas."}},

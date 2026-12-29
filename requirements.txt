@@ -22,6 +22,9 @@ pillow>=10.0
 ddgs>=9.0
 trafilatura>=1.12
 
+# ---- Documentos de Word ----
+lxml>=5.0
+
 # ---- Voz ----
 sounddevice>=0.5
 numpy>=1.26

@@ -656,8 +656,8 @@ def web_test_project(root: Path, pages: list[str] | None = None, timeout: float 
 
 
 @tool("test_web",
-      "Prueba DE VERDAD una web PHP en un servidor oculto: errores reales de PHP (Fatal, Warning, 500, redirecciones "
-      "rotas) con archivo y línea, y fallos entre archivos (require, funciones, clases o métodos inexistentes, enlaces). "
+      "Prueba DE VERDAD una web PHP en un servidor oculto: errores reales de PHP con archivo y línea, y "
+      "fallos entre archivos (require, funciones, clases o métodos inexistentes, enlaces). "
       "Úsala al terminar o corregir una web y corrige todo lo que informe.",
       {"path": {"type": "string"},
        "pages": {"type": "string", "description": "Páginas concretas separadas por comas, p. ej. 'index.php, "
@@ -895,8 +895,7 @@ def compose_shots(pairs: list[tuple[Path, Path | None]], scale: float = _SHOT_SC
       "MIRA cómo se ve una web: la fotografía en un navegador oculto en escritorio (1366 px) y móvil (390 px) y te pasa "
       "la imagen. Úsala tras test_web y tras cambiar estilos; corrige lo que se vea mal y vuelve a mirarla.",
       {"path": {"type": "string", "description": "Carpeta raíz del proyecto web (o un archivo .html)."},
-       "pages": {"type": "string", "description": "Rutas separadas por comas, p. ej. '/, /login' (opcional: portada y "
-                                                  "primeros enlaces del menú; máximo 3)."},
+       "pages": {"type": "string", "description": "Rutas separadas por comas, p. ej. '/, /login' (opcional; máximo 3)."},
        "mobile": {"type": "boolean", "description": "Fotografiar también en móvil (por defecto sí)."}},
       ["path"], state="coding", describe=lambda a: f"Mirando el diseño de {Path(str(a.get('path', ''))).name or 'la web'}")
 def view_web(path: str, pages: str = "", mobile: bool = True):
